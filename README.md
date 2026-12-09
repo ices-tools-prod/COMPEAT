@@ -23,6 +23,60 @@ The script also requires `data/units.shp` and its shapefile companion files.
 Set `o2_source` to `"local"` to use existing matching files directly in
 `data` instead of downloading from EDITO.
 
+### Pixel-first bottom oxygen aggregation
+
+Run `data_doxy_model_copernicus.R` from the repository root with NetCDF files
+in `data/o2_bottom/<year>` and `data/gridunits.shp` (including its companion
+files). Configure the years and months at the top of the script; the default
+season is July–October.
+
+The script first averages valid daily values at each native raster pixel,
+then averages those pixel means within each grid-unit intersection using
+pixel-intersection area weights. Finally it combines grid-unit estimates by
+assessment unit. Weighted outputs use the shapefile's `GridArea` as weights;
+unweighted outputs give each contributing grid unit equal weight. Annual
+estimates are calculated directly from daily pixels, not from monthly means.
+Monthly outputs use the same pixel-first hierarchy within each month.
+For curvilinear NetCDF inputs, temporal means and coverage counts are still
+calculated at native pixels first. Their GDAL geolocation arrays are then
+restored and the summaries are rectified to a common geographic grid using
+nearest-neighbour sampling before polygon extraction.
+
+The `o2_bottom_annual_weighted.csv`, `o2_bottom_annual_unweighted.csv` and
+corresponding monthly files contain:
+
+- `ES`: the aggregated oxygen concentration in mg/l.
+- `SD`: population spatial spread of temporal pixel means, combining
+  within-grid and between-grid variance with the same grid weights as `ES`.
+  This does not include daily variability within a pixel.
+- `N`: valid pixel-day contributions, fractionally allocated at polygon
+  boundaries. Both weighting variants retain this count; it is neither the
+  number of grids nor an independent/effective sample size. Existing
+  confidence calculations using `N` should be interpreted accordingly.
+  For curvilinear inputs these counts are sampled onto the common rectified
+  grid together with the pixel means.
+- `NM`: distinct selected months with valid contributing data anywhere in
+  the unit, not months covered by every grid.
+- `GridArea`: the sum of shapefile areas, in square metres, for distinct
+  contributing grid units. Each grid is counted once per period even if
+  only part of it has valid pixels; this is represented grid area, not
+  valid-pixel area. Units without coverage have missing `ES`/`SD` and zero
+  `N`, `NM`, and `GridArea`.
+
+The daily `o2_bottom_<year>_processed.csv` and combined
+`o2_bottom_processed.csv` retain their existing columns, with the same spatial
+hierarchy applied per day. Old processed CSVs are not reused as inputs.
+Separate `o2_bottom_<year>_pixel_first_v2.rds` caches retain the grid summaries
+and outputs; changes to selected months, conversion factor, source file
+paths/sizes/modification times, or grid shapefile contents invalidate them.
+Source files must remain available when reusing caches.
+Version 1 caches are ignored because they did not handle curvilinear
+geolocation arrays. Processing stops with an explicit error if no valid
+pixels intersect any grid unit, rather than saving an empty result.
+
+Run the synthetic-raster regression tests with
+`Rscript tests\test-o2-pixel-first.R`.
+
 ### Assessment Units
 
 ### Indicators
