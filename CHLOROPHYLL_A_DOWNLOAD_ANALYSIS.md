@@ -7,17 +7,18 @@ unit and month, and produces two different annual summaries.
 
 ## Daily workflow
 
-[`data_cphl_eo_copernicus_daily.R`](./data_cphl_eo_copernicus_daily.R) processes
-`year_start` through `year_end`, inclusive (currently 1997 through 2014).
-Run it from the repository root with `source("data_cphl_eo_copernicus_daily.R")`
+[`data_cphl_eo_copernicus.R`](./data_cphl_eo_copernicus.R) processes
+`year_start` through `year_end`, inclusive (currently 2015).
+Run it from the repository root with `source("data_cphl_eo_copernicus.R")`
 after preparing the packages, units shapefile, and login described below.
 It uses the daily Level 3 dataset
 `cmems_obs-oc_atl_bgc-plankton_my_l3-multi-1km_P1D`, requesting March 1 through
-September 30. For each year, it:
+September 30. It requests `CHL` for the units' bounding box using the Toolbox
+`subset` command. For each year, the script:
 
-1. Downloads `data/cphl_eo_copernicus_daily_<year>.nc` only if that specific
-   file is missing. A failed download stops processing and is not saved under
-   the annual cache filename.
+1. Downloads `data/cphl_eo_copernicus_daily_<year>.nc` only if that file is
+   missing. A failed download stops processing without promoting the temporary
+   cache.
 2. Extracts daily unit statistics and saves
    `data/cphl_eo_copernicus_daily_<year>_processed.csv`, or reuses that year's
    processed CSV if it already exists. Fields are `IndicatorId`, `UnitId`,

@@ -5,12 +5,11 @@
 #   You need to manually run "copernicusmarine.exe login" in the command line
 #   to login with your Copernicus Marine account to be able to download the data.
 #
+# - The Copernicus Marine datasets provide satellite-derived ocean color data for different regions and variables.
 # - https://data.marine.copernicus.eu/product/OCEANCOLOUR_ATL_BGC_L3_MY_009_113/services
 #   cmems_obs-oc_atl_bgc-plankton_my_l3-multi-1km_P1D
-#
-# - https://data.marine.copernicus.eu/product/OCEANCOLOUR_ATL_BGC_L4_MY_009_118/services
-#   cmems_obs-oc_atl_bgc-plankton_my_l4-multi-1km_P1M
-#   cmems_obs-oc_atl_bgc-plankton_my_l4-gapfree-multi-1km_P1D
+# - https://data.marine.copernicus.eu/product/OCEANCOLOUR_BAL_BGC_L3_MY_009_133/services
+#   cmems_obs-oc_bal_bgc-plankton_my_l3-multi-1km_P1D
 
 library(sf)
 library(data.table)
@@ -23,9 +22,9 @@ library(lubridate)
 executable_path <- file.path("data", "copernicusmarine.exe")
 data_path <- file.path("data")
 dataset <- "cmems_obs-oc_atl_bgc-plankton_my_l3-multi-1km_P1D"
-dataset_prefix  <- "cphl_eo_copernicus_daily_"
+dataset_prefix  <- "cmems_obs-oc_atl_bgc-plankton_my_l3-multi-1km_P1D_"
 year_start <- 2015
-year_end <- 2020
+year_end <- 2026
 
 summarize_weighted <- function(data, groups) {
   data[, {
@@ -51,7 +50,31 @@ summarize_unweighted <- function(data, groups) {
   data[!is.na(ES), .(ES = mean(ES), SD = sd(ES), N = .N), by = groups]
 }
 
-units <- st_read(file.path(data_path, "units.shp"))
+extract_daily <- function(r, units, current_year) {
+  raster_dates <- time(r)
+  layer_numbers <- seq_len(nlyr(r))
+  if (length(raster_dates) != length(layer_numbers) ||
+      anyNA(raster_dates) || any(year(raster_dates) != current_year)) {
+    stop("Invalid raster dates for year ", current_year)
+  }
+
+  exact_extracted <- exact_extract(r, units, c("mean", "stdev", "count"),
+                                   append_cols = "Id", progress = TRUE)
+  names(exact_extracted) <- c("Id", paste(rep(c("mean", "stdev", "count"),
+                                               each = length(layer_numbers)),
+                                         rep(layer_numbers, 3), sep = "_"))
+  exact_extracted_long <- exact_extracted %>%
+    pivot_longer(cols = -Id, names_to = c(".value", "layer"), names_sep = "_") %>%
+    mutate(date = raster_dates[as.integer(layer)],
+           day = day(date), month = month(date), year = year(date))
+
+  result <- as.data.table(exact_extracted_long)[
+    , .(IndicatorId = 302, UnitId = Id, Year = year, Month = month,
+        Day = day, ES = mean, SD = stdev, N = count)]
+  result[!is.na(ES)]
+}
+
+units <- st_read(file.path(data_path, "units.shp"), quiet = TRUE)
 bbox <- st_bbox(units)
 data_path_processed <- file.path(data_path, paste0(dataset_prefix, "processed.csv"))
 monthly_weighted_list <- list()
@@ -65,10 +88,9 @@ for (current_year in seq(year_start, year_end)) {
 
   if (!file.exists(data_file)) {
     if (!file.exists(executable_path)) {
-      download.file("https://github.com/mercator-ocean/copernicus-marine-toolbox/releases/download/v2.3.0/copernicusmarine.exe", executable_path, mode = "wb")
+      download.file("https://github.com/mercator-ocean/copernicus-marine-toolbox/releases/download/v2.5.2/copernicusmarine.exe", executable_path, mode = "wb")
     }
 
-    # Only promote a completed download to the annual cache filename.
     download_path <- tempfile(pattern = dataset_prefix, tmpdir = data_path, fileext = ".nc")
     args <- c("subset",
               "--dataset-id", dataset,
@@ -93,50 +115,15 @@ for (current_year in seq(year_start, year_end)) {
       stop("Cannot save downloaded file for year ", current_year, ": ", download_path)
     }
   } else {
-    message("NetCDF file already exists for ", current_year, ". Skipping download.")
+    message("Download cache already exists for ", current_year, ". Skipping download.")
   }
 
   if (file.exists(annual_data_path)) {
     message("Processed data file already exists for ", current_year, ". Skipping analysis.")
     result <- fread(annual_data_path)
   } else {
-    r <- rast(data_file)
-    
-    # Extract mean values for each assessment unit
-    exact_extracted <- exact_extract(r, units, c("mean", 'stdev', 'count'), append_cols = "Id", progress = TRUE)
-    
-    # Keep each extracted layer aligned with its full date metadata
-    raster_dates <- time(r)
-    layer_numbers <- seq_len(nlyr(r))
-    if (length(raster_dates) != length(layer_numbers) ||
-        anyNA(raster_dates) || any(year(raster_dates) != current_year)) {
-      stop("Invalid raster dates for year ", current_year)
-    }
-    
-    # Rename columns using the raster layer numbers
-    new_colnames <- c("Id", paste(rep(c("mean", "stdev", "count"), each = length(layer_numbers)), rep(layer_numbers, 3), sep = "_"))
-    
-    names(exact_extracted) <- new_colnames
-    
-    # Pivot to "long" format
-    exact_extracted_long <- exact_extracted %>%
-      pivot_longer(cols = -Id, 
-                   names_to = c(".value", "layer"), 
-                   names_sep = "_")
-    
-    # Derive calendar fields from each layer's full date
-    exact_extracted_long <- exact_extracted_long %>%
-      mutate(date = raster_dates[as.integer(layer)],
-             day = day(date),
-             month = month(date),
-             year = year(date))
-    
-    # Rename columns and reorder into data table
-    result <- as.data.table(exact_extracted_long) %>%
-      .[, .(IndicatorId = 302, UnitId = Id, Year = year, Month = month, Day = day, ES = mean, SD = stdev, N = count)]
-    result <- result[!is.na(ES)]
+    result <- extract_daily(rast(data_file), units, current_year)
     fwrite(result, annual_data_path)
-    rm(r, exact_extracted, exact_extracted_long)
   }
 
   fwrite(result, data_path_processed, append = current_year != year_start)

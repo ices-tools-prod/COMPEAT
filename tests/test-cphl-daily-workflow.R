@@ -11,7 +11,7 @@ local({
   dir.create(path)
   on.exit(unlink(path, recursive = TRUE))
   environment <- new.env(parent = globalenv())
-  expressions <- parse("data_cphl_eo_copernicus_daily.R")
+  expressions <- parse("data_cphl_eo_copernicus.R")
   settings <- list(
     data_path = path,
     executable_path = file.path(path, "copernicusmarine.exe"),
@@ -55,8 +55,14 @@ local({
   unquote <- function(value) gsub('^"|"$', "", value)
   environment$system2 <- function(command, args) {
     stopifnot(command == settings$executable_path,
+              args[1] == "subset",
+              args[match("--variable", args) + 1L] == "CHL",
               args[match("--start-datetime", args) + 1L] == "2001-03-01",
-              args[match("--end-datetime", args) + 1L] == "2001-09-30")
+              args[match("--end-datetime", args) + 1L] == "2001-09-30",
+              as.numeric(args[match("--minimum-longitude", args) + 1L]) == 0,
+              as.numeric(args[match("--maximum-longitude", args) + 1L]) == 2,
+              as.numeric(args[match("--minimum-latitude", args) + 1L]) == 0,
+              as.numeric(args[match("--maximum-latitude", args) + 1L]) == 1)
     events <<- c(events, "download:2001")
     directory <- unquote(args[match("--output-directory", args) + 1L])
     filename <- unquote(args[match("--output-filename", args) + 1L])
