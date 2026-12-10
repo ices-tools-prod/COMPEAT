@@ -7,7 +7,7 @@ library(sf)
 library(terra)
 
 year_start <- 2015
-year_end <- 2015
+year_end <- 2025
 months <- 7:10
 oxygen_conversion_factor <- 0.032 # Conversion factor from mmol/m^3 to mg/l
 data_path <- "data"

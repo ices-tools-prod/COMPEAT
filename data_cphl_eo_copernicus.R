@@ -34,6 +34,19 @@ dataset_prefix  <- "cmems_obs-oc_atl_bgc-plankton_my_l3-multi-1km_P1D_"
 indicator_id <- 302L
 year_start <- 2015
 year_end <- 2026
+selected_months <- 3:9
+output_file <- file.path(
+  data_path,
+  paste0("Indicator_CPHL_EO_02_copernicus_", year_start, "-", year_end, ".csv")
+)
+
+if (!is.numeric(selected_months) || !length(selected_months) ||
+    anyNA(selected_months) || any(!is.finite(selected_months)) ||
+    any(selected_months != floor(selected_months)) ||
+    any(!selected_months %in% 1:12)) {
+  stop("selected_months must contain calendar months from 1 to 12")
+}
+selected_months <- sort(unique(selected_months))
 
 read_gridunits <- function(path) {
   grids <- st_read(path, quiet = TRUE)
@@ -54,7 +67,7 @@ read_gridunits <- function(path) {
   grids[, fields]
 }
 
-read_chl_year <- function(data_file, current_year) {
+read_chl_year <- function(data_file, current_year, selected_months) {
   r <- rast(data_file)
   dates <- as.Date(time(r), tz = "UTC")
   if (length(dates) != nlyr(r) || anyNA(dates) || any(year(dates) != current_year)) {
@@ -63,15 +76,23 @@ read_chl_year <- function(data_file, current_year) {
   if (anyDuplicated(dates) || is.unsorted(dates)) {
     stop("Duplicate or unordered raster dates for year ", current_year)
   }
-  list(raster = r, dates = dates)
+  selected <- which(month(dates) %in% selected_months)
+  if (!length(selected)) stop("No selected chlorophyll dates for year ", current_year)
+  missing_months <- setdiff(selected_months, unique(month(dates[selected])))
+  if (length(missing_months)) {
+    warning("No raster dates for selected months in year ", current_year, ": ",
+            paste(missing_months, collapse = ", "),
+            ". Check the NetCDF coverage.")
+  }
+  list(raster = r[[selected]], dates = dates[selected])
 }
 
 # Step 1a: per-pixel monthly sums and valid-day counts (single pass over the daily stack)
 summarize_pixel_months <- function(r, dates) {
-  index <- paste0("m", month(dates))
+  index <- month(dates)
   pixel_sum <- tapp(r, index, fun = "sum", na.rm = TRUE)
   pixel_count <- tapp(!is.na(r), index, fun = "sum")
-  names(pixel_sum) <- names(pixel_count) <- unique(index)
+  names(pixel_sum) <- names(pixel_count) <- paste0("m", unique(index))
   list(sum = pixel_sum, count = pixel_count)
 }
 
@@ -144,6 +165,9 @@ summarize_daily <- function(r, dates, grids, current_year) {
     r, grids, c("weighted_mean", "weighted_stdev", "count"),
     weights = "area", progress = FALSE
   ))
+  if (nlyr(r) == 1L) {
+    setnames(extracted, paste0(names(extracted), ".d1"))
+  }
   extracted[, row := .I]
   long <- melt(extracted, id.vars = "row", variable.factor = FALSE)
   long[, c("stat", "layer") := tstrsplit(variable, ".d", fixed = TRUE)]
@@ -160,8 +184,8 @@ summarize_daily <- function(r, dates, grids, current_year) {
            UnitId, Month, Day)[]
 }
 
-process_chl_year <- function(data_file, current_year, grids) {
-  input <- read_chl_year(data_file, current_year)
+process_chl_year <- function(data_file, current_year, grids, selected_months) {
+  input <- read_chl_year(data_file, current_year, selected_months)
   r <- input$raster
   dates <- input$dates
   grids <- st_transform(grids, crs(r))
@@ -225,11 +249,14 @@ for (current_year in seq(year_start, year_end)) {
     }
 
     download_path <- tempfile(pattern = dataset_prefix, tmpdir = data_path, fileext = ".nc")
+    start_date <- as.Date(sprintf("%04d-%02d-01", current_year, min(selected_months)))
+    last_month <- as.Date(sprintf("%04d-%02d-01", current_year, max(selected_months)))
+    end_date <- ceiling_date(last_month, "month") - 1
     args <- c("subset",
               "--dataset-id", dataset,
               "--variable", "CHL",
-              "--start-datetime", paste0(current_year, "-03-01"),
-              "--end-datetime", paste0(current_year, "-09-30"),
+              "--start-datetime", as.character(start_date),
+              "--end-datetime", as.character(end_date),
               "--minimum-longitude", bbox["xmin"],
               "--maximum-longitude", bbox["xmax"],
               "--minimum-latitude", bbox["ymin"],
@@ -252,14 +279,15 @@ for (current_year in seq(year_start, year_end)) {
   }
 
   cache_path <- file.path(data_path, paste0(dataset_prefix, current_year, "_pixel_first.rds"))
-  cache_key <- list(version = 1L, year = current_year, grids = grid_signature,
+  cache_key <- list(version = 2L, year = current_year, months = selected_months,
+                    grids = grid_signature,
                     file = file.info(data_file)[, c("size", "mtime")])
   cached <- if (file.exists(cache_path)) readRDS(cache_path) else NULL
   if (!is.null(cached) && identical(cached$key, cache_key)) {
     message("Using pixel-first CHL cache for ", current_year)
     result <- cached$result
   } else {
-    result <- process_chl_year(data_file, current_year, gridunits)
+    result <- process_chl_year(data_file, current_year, gridunits, selected_months)
     saveRDS(list(key = cache_key, result = result), cache_path)
   }
 
@@ -289,3 +317,7 @@ fwrite(monthly_weighted, file.path(data_path, paste0(dataset_prefix, "processed_
 fwrite(monthly_unweighted, file.path(data_path, paste0(dataset_prefix, "processed_monthly_unweighted.csv")))
 fwrite(annual_weighted, file.path(data_path, paste0(dataset_prefix, "processed_annual_weighted.csv")))
 fwrite(annual_unweighted, file.path(data_path, paste0(dataset_prefix, "processed_annual_unweighted.csv")))
+annual_indicator <- annual_weighted[N > 0, .(
+  UnitID = UnitId, Period = Year, ES, SD, N, NM, GridArea
+)]
+fwrite(annual_indicator, output_file)

@@ -11,17 +11,21 @@ Assessment units are defined by OSPAR contracting parties. An assessment unit ca
 
 Indicator results can be calculated either from raw data reported to ICES or indicator results can be reported directly. 
 
-### Bottom oxygen from EDITO
+### Chlorophyll a from Copernicus
 
-Run `data_o2_bottom.R` from the repository root in an EDITO application with
-the `s3` MinIO Client alias configured and access to
-`s3/project-ibi-bgc-model-ospar`. The script copies the 2015–2020 year
-prefixes to `data/o2_bottom_s3`, reads files ending in `o2_bottom.nc`, and
-writes `data/o2_bottom_annual.csv`. Adjust `year_start` and `year_end` in the
-script if needed. The downloads may require substantial local disk space.
-The script also requires `data/units.shp` and its shapefile companion files.
-Set `o2_source` to `"local"` to use existing matching files directly in
-`data` instead of downloading from EDITO.
+The repository provides two CPHL procedures. See
+[CHLOROPHYLL_A_DOWNLOAD_ANALYSIS.md](./CHLOROPHYLL_A_DOWNLOAD_ANALYSIS.md)
+for prerequisites, downloads, cache behavior, outputs, and tests.
+
+- `data_cphl_eo_copernicus.R` reads or downloads daily Copernicus Level 3
+  NetCDF files and applies pixel-first aggregation to grid units and assessment
+  units.
+- `data_cphl_eo_copernicus_simple.R` reads existing daily NetCDF files and
+  produces legacy-style annual observation means.
+
+Both procedures use `data/gridunits.shp` and its shapefile sidecars. The
+`data_gridunits.R` script creates that shapefile from the assessment units and
+the configured grid sizes.
 
 ### Pixel-first bottom oxygen aggregation
 
