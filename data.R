@@ -60,6 +60,7 @@ stationSamplesCTDFile <- file.path(inputPath, "")
 stationSamplesPMPFile <- file.path(inputPath, "")
 stationSamplesSURFile <- file.path(inputPath, "")
 indicator_CPHL_EO_02 <- file.path(inputPath, "")
+indicator_DOXY_MODEL_02 <- file.path(inputPath, "")
 
 # In-situ datasets are downloaded from ICES data portal at http://data.ices.dk
 # BOT = Bottle and low resolution CTD data
@@ -131,31 +132,35 @@ if (assessmentPeriod == "COMP 4 (2015-2020)") {
 } else if (assessmentPeriod == "COMP 5 (2015-2020)") {
   urls <- c("https://icesoceanography.blob.core.windows.net/compeat/AssessmentUnits.zip",
             "https://icesoceanography.blob.core.windows.net/compeat/comp5/Configuration2015-2020.xlsx",
-            "https://icesoceanography.blob.core.windows.net/compeat/comp5/StationSamples2015-2020BOT_2026-01-08.csv.gz",
-            "https://icesoceanography.blob.core.windows.net/compeat/comp5/StationSamples2015-2020CTD_2026-01-08.csv.gz",
-            "https://icesoceanography.blob.core.windows.net/compeat/comp5/StationSamples2015-2020PMP_2026-01-08.csv.gz",
-            "https://icesoceanography.blob.core.windows.net/compeat/comp5/Indicator_CPHL_EO_02_2015-2020.csv")
+            "https://icesoceanography.blob.core.windows.net/compeat/comp5/StationSamples2015-2020BOT_2026-11-26.csv.gz",
+            "https://icesoceanography.blob.core.windows.net/compeat/comp5/StationSamples2015-2020CTD_2026-11-26.csv.gz",
+            "https://icesoceanography.blob.core.windows.net/compeat/comp5/StationSamples2015-2020PMP_2026-11-26.csv.gz",
+            "https://icesoceanography.blob.core.windows.net/compeat/comp5/Indicator_CPHL_EO_02_2015-2020_2026-12-09.csv",
+            "https://icesoceanography.blob.core.windows.net/compeat/comp5/Indicator_DOXY_MODEL_02_2015-2020_2026-12-09.csv")
   unitsFile <- file.path(inputPath, "AssessmentUnits.csv")
   configurationFile <- file.path(inputPath, "Configuration2015-2020.xlsx")
-  stationSamplesBOTFile <- file.path(inputPath, "StationSamples2015-2020BOT_2026-01-08.csv.gz")
-  stationSamplesCTDFile <- file.path(inputPath, "StationSamples2015-2020CTD_2026-01-08.csv.gz")
-  stationSamplesPMPFile <- file.path(inputPath, "StationSamples2015-2020PMP_2026-01-08.csv.gz")
-  indicator_CPHL_EO_02 <- file.path(inputPath, "Indicator_CPHL_EO_02_2015-2020.csv")
+  stationSamplesBOTFile <- file.path(inputPath, "StationSamples2015-2020BOT_2026-11-26.csv.gz")
+  stationSamplesCTDFile <- file.path(inputPath, "StationSamples2015-2020CTD_2026-11-26.csv.gz")
+  stationSamplesPMPFile <- file.path(inputPath, "StationSamples2015-2020PMP_2026-11-26.csv.gz")
+  indicator_CPHL_EO_02 <- file.path(inputPath, "Indicator_CPHL_EO_02_2015-2020_2026-12-09.csv")
+  indicator_DOXY_MODEL_02 <- file.path(inputPath, "Indicator_DOXY_MODEL_02_2015-2020_2026-12-09.csv")
 } else if (assessmentPeriod == "COMP 5 (2021-2026)") {
   urls <- c("https://icesoceanography.blob.core.windows.net/compeat/AssessmentUnits.zip",
             "https://icesoceanography.blob.core.windows.net/compeat/comp5/Configuration2021-2026.xlsx",
-            "https://icesoceanography.blob.core.windows.net/compeat/comp5/StationSamples2021-2026BOT_2026-01-08.csv.gz",
-            "https://icesoceanography.blob.core.windows.net/compeat/comp5/StationSamples2021-2026CTD_2026-01-08.csv.gz",
-            "https://icesoceanography.blob.core.windows.net/compeat/comp5/StationSamples2021-2026PMP_2026-01-08.csv.gz",
-            "https://icesoceanography.blob.core.windows.net/compeat/comp5/StationSamples2021-2026SUR_2026-01-08.csv.gz",
-            "https://icesoceanography.blob.core.windows.net/compeat/comp5/Indicator_CPHL_EO_02_2021-2026.csv")
+            "https://icesoceanography.blob.core.windows.net/compeat/comp5/StationSamples2021-2026BOT_2026-11-26.csv.gz",
+            "https://icesoceanography.blob.core.windows.net/compeat/comp5/StationSamples2021-2026CTD_2026-11-26.csv.gz",
+            "https://icesoceanography.blob.core.windows.net/compeat/comp5/StationSamples2021-2026PMP_2026-11-26.csv.gz",
+            "https://icesoceanography.blob.core.windows.net/compeat/comp5/StationSamples2021-2026SUR_2026-11-26.csv.gz",
+            "https://icesoceanography.blob.core.windows.net/compeat/comp5/Indicator_CPHL_EO_02_2021-2026_2026-12-09.csv",
+            "https://icesoceanography.blob.core.windows.net/compeat/comp5/Indicator_DOXY_MODEL_02_2021-2026_2026-12-09.csv")
   unitsFile <- file.path(inputPath, "AssessmentUnits.csv")
   configurationFile <- file.path(inputPath, "Configuration2021-2026.xlsx")
-  stationSamplesBOTFile <- file.path(inputPath, "StationSamples2021-2026BOT_2026-01-08.csv.gz")
-  stationSamplesCTDFile <- file.path(inputPath, "StationSamples2021-2026CTD_2026-01-08.csv.gz")
-  stationSamplesPMPFile <- file.path(inputPath, "StationSamples2021-2026PMP_2026-01-08.csv.gz")
-  stationSamplesSURFile <- file.path(inputPath, "StationSamples2021-2026SUR_2026-01-08.csv.gz")
-  indicator_CPHL_EO_02 <- file.path(inputPath, "Indicator_CPHL_EO_02_2021-2026.csv")
+  stationSamplesBOTFile <- file.path(inputPath, "StationSamples2021-2026BOT_2026-11-26.csv.gz")
+  stationSamplesCTDFile <- file.path(inputPath, "StationSamples2021-2026CTD_2026-11-26.csv.gz")
+  stationSamplesPMPFile <- file.path(inputPath, "StationSamples2021-2026PMP_2026-11-26.csv.gz")
+  stationSamplesSURFile <- file.path(inputPath, "StationSamples2021-2026SUR_2026-11-26.csv.gz")
+  indicator_CPHL_EO_02 <- file.path(inputPath, "Indicator_CPHL_EO_02_2021-2026_2026-12-09.csv")
+  indicator_DOXY_MODEL_02 <- file.path(inputPath, "Indicator_DOXY_MODEL_02_2021-2026_2026-12-09.csv")
 }
 
 files <- sapply(urls, download.file.unzip.maybe, path = inputPath,
@@ -222,7 +227,7 @@ make.gridunits <- function(units, gridSize) {
   xn <- (xmax - xmin) / gridSize
   yn <- (ymax - ymin) / gridSize
   
-  grid <- st_make_grid(units, cellsize = gridSize, c(xmin, ymin), n = c(xn, yn), crs = 3035) %>%
+  grid <- st_make_grid(units, cellsize = gridSize, c(xmin, ymin), n = c(xn, yn), crs = 3035) |>
     st_sf()
   
   grid$GridID = 1:nrow(grid)
@@ -248,7 +253,7 @@ rm(a,b,c)
 
 gridunits <- st_cast(gridunits)
 
-#st_write(gridunits, file.path(outputPath, "GridUnits.shp"), delete_layer = TRUE)
+#st_write(gridunits, file.path(outputPath, "unitgrids.shp"), delete_layer = TRUE)
 
 # Plot
 #ggplot() + geom_sf(data = units) + coord_sf()
@@ -524,7 +529,7 @@ for(i in 1:nrow(indicators)){
   } else if (name == 'Chlorophyll a (in-situ)') {
     wk[, ES := Chlorophyll.a..ug.l.]
     wk[, ESQ := QV.ODV.Chlorophyll.a..ug.l.]
-  } else if (name == 'Oxygen Deficiency') {
+  } else if (name == 'Oxygen Deficiency (in-situ)') {
     wk[, ES := Dissolved.Oxygen..ml.l. / 0.7] # Convert ml/l to mg/l by factor of 0.7
     wk[, ESQ := QV.ODV.Dissolved.Oxygen..ml.l.]
   } else if (name == 'Total Nitrogen') {
@@ -658,7 +663,17 @@ if (file.exists(indicator_CPHL_EO_02)) {
   wk2_CPHL_EO <- wk2_CPHL_EO[, .(IndicatorID, UnitID, Period, ES, SD, N, NM, GridArea)]
   wk2 <- rbindlist(list(wk2, wk2_CPHL_EO), fill = TRUE)
 } else {
-  warning("CPHL EO data not available and CPHL EO indicator included")
+  warning("CPHL EO data not available")
+}
+
+# Add Oxygen Deficiency Model indicator if it exists
+if (file.exists(indicator_DOXY_MODEL_02)) {
+  wk2_DOXY_MODEL <- fread(indicator_DOXY_MODEL_02)
+  wk2_DOXY_MODEL[, IndicatorID := 402]
+  wk2_DOXY_MODEL <- wk2_DOXY_MODEL[, .(IndicatorID, UnitID, Period, ES, SD, N, NM, GridArea)]
+  wk2 <- rbindlist(list(wk2, wk2_DOXY_MODEL), fill = TRUE)          
+} else {
+  warning("OXYGEN DEFICIENCY MODEL data not available")
 }
 
 # Combine with indicator and indicator unit configuration tables
