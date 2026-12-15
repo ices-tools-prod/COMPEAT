@@ -59,8 +59,8 @@ stationSamplesBOTFile <- file.path(inputPath, "")
 stationSamplesCTDFile <- file.path(inputPath, "")
 stationSamplesPMPFile <- file.path(inputPath, "")
 stationSamplesSURFile <- file.path(inputPath, "")
-indicator_CPHL_EO_02 <- file.path(inputPath, "")
-indicator_DOXY_MODEL_02 <- file.path(inputPath, "")
+indicator_CPHL_EO_02 <- NULL
+indicator_DOXY_MODEL_02 <- NULL
 
 # In-situ datasets are downloaded from ICES data portal at http://data.ices.dk
 # BOT = Bottle and low resolution CTD data
@@ -657,7 +657,7 @@ wk2 <- rbindlist(wk2list)
 wk2 <- rbindlist(list(wk2, indicatorUnitResults), fill = TRUE)
 
 # Add Chlorophyll a EO indicator if it exists
-if (file.exists(indicator_CPHL_EO_02)) {
+if (!is.null(indicator_CPHL_EO_02) && file.exists(indicator_CPHL_EO_02)) {
   wk2_CPHL_EO <- fread(indicator_CPHL_EO_02)
   wk2_CPHL_EO[, IndicatorID := 302]
   wk2_CPHL_EO <- wk2_CPHL_EO[, .(IndicatorID, UnitID, Period, ES, SD, N, NM, GridArea)]
@@ -667,7 +667,7 @@ if (file.exists(indicator_CPHL_EO_02)) {
 }
 
 # Add Oxygen Deficiency Model indicator if it exists
-if (file.exists(indicator_DOXY_MODEL_02)) {
+if (!is.null(indicator_DOXY_MODEL_02) && file.exists(indicator_DOXY_MODEL_02)) {
   wk2_DOXY_MODEL <- fread(indicator_DOXY_MODEL_02)
   wk2_DOXY_MODEL[, IndicatorID := 402]
   wk2_DOXY_MODEL <- wk2_DOXY_MODEL[, .(IndicatorID, UnitID, Period, ES, SD, N, NM, GridArea)]
