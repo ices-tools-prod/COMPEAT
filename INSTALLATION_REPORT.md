@@ -3,7 +3,7 @@
 **Document date:** 2026-11-25  
 **Application:** OSPAR Common Procedure Eutrophication Assessment Tool (COMPEAT)  
 **Recommended deployment:** Docker multistage image  
-**Pinned R version:** 4.6.1 (`rocker/r-ver:4.6.1` and `renv.lock`)  
+**Pinned R version:** 4.6.2 (`rocker/r-ver:4.6.2` and `renv.lock`)  
 **Application port:** 3838
 
 ## 1. Installation Summary
@@ -44,7 +44,7 @@ Optional S3 deployment requires:
 
 ### Native R development
 
-A native installation requires R 4.6.1 and the system development libraries used
+A native installation requires R 4.6.2 and the system development libraries used
 by the Docker images. RStudio or Positron is optional. Docker remains preferable
 for matching the tested runtime environment.
 

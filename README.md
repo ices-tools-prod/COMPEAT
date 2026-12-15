@@ -155,7 +155,7 @@ package namespaces load before copying application code.
 Code-only builds reuse dependency layers; changes to `renv.lock` trigger a
 restore. Retain Docker's build cache to benefit from warm builds. BuildKit's renv
 cache also reuses package downloads across restores. Runtime system libraries
-target Ubuntu 24.04, matching the pinned Rocker base; review them when changing
+target Ubuntu 26.04, matching the pinned Rocker base; review them when changing
 the base image or adding dependencies. Image-size and build-time improvements
 depend on the packages and available cache.
 

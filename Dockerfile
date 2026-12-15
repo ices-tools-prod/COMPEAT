@@ -1,7 +1,9 @@
-FROM rocker/r-ver:4.6.1
+FROM rocker/r-ver:4.6.2
 
 ARG RENV_PATHS_CACHE=/root/.cache/R/renv
-ENV RENV_PATHS_CACHE="${RENV_PATHS_CACHE}"
+ENV RENV_PATHS_CACHE="${RENV_PATHS_CACHE}" \
+    RENV_CONFIG_CACHE_SYMLINKS=FALSE \
+    R_LIBS_SITE=/opt/R/library
 
 # Install system dependencies
 RUN apt-get update -y && apt-get install -y \
@@ -19,14 +21,15 @@ RUN mkdir -p /usr/local/lib/R/etc/ /usr/lib/R/etc/ && \
 
 # Install package manager tools
 RUN R -e 'install.packages("remotes")' && \
-    R -e 'remotes::install_version("renv", version = "1.2.4")'
+    R -e 'remotes::install_version("renv", version = "1.3.1")'
 
 # MOVE WORKDIR HERE: Sets context for both package restoration and app execution
 WORKDIR /srv/shiny-server/
 
 # Restore R packages using Docker layer caching
 COPY renv.lock renv.lock
-RUN --mount=type=cache,id=renv-cache,target=${RENV_PATHS_CACHE} R -e 'renv::restore()'
+RUN --mount=type=cache,id=renv-cache,target=${RENV_PATHS_CACHE} \
+    R -e 'renv::restore(library = Sys.getenv("R_LIBS_SITE"), prompt = FALSE)'
 
 # Copy the rest of the application files
 COPY . /srv/shiny-server/
