@@ -19,6 +19,42 @@ stopifnot(grepl("DRAFT ASSESSMENT", as.character(draft_assessment_banner(draft))
           is.null(draft_assessment_banner(final)),
           is.null(draft_assessment_banner(NULL)))
 
+stopifnot(
+  input_filename_date(file.path("input", "samples_2026-11-26.csv.gz")) == "2026-11-26",
+  input_filename_date("samples_2022-08-09.txt.gz") == "2022-08-09",
+  input_filename_date("Indicator_CPHL_EO_02_2015-2020.csv") == "Date not provided",
+  input_filename_date("samples_2026-02-30.csv") == "Date not provided",
+  input_filename_date("samples_2026-11-26_extra.csv") == "Date not provided"
+)
+
+local({
+  path <- tempfile(fileext = ".csv")
+  on.exit(unlink(path))
+  stopifnot(grepl("Unavailable for these cached results",
+                  as.character(assessment_data_dates_panel(path)), fixed = TRUE))
+  sources <- data.frame(
+    dataset = c("BOT", "CTD", "PMP", "CPHL_EO", "DOXY_MODEL"),
+    filename = c(rep("samples_2026-11-26.csv.gz", 3),
+                 "cphl_2026-12-09.csv", "doxy_2026-12-09.csv")
+  )
+  write.csv(sources, path, row.names = FALSE)
+  html <- as.character(assessment_data_dates_panel(path))
+  stopifnot(grepl("In-situ: 2026-11-26", html, fixed = TRUE),
+            grepl("Chlorophyll EO: 2026-12-09", html, fixed = TRUE),
+            grepl("Oxygen model: 2026-12-09", html, fixed = TRUE),
+            length(gregexpr("<span>", html, fixed = TRUE)[[1]]) == 3L)
+  sources$filename[2] <- "ctd_2026-10-01.csv.gz"
+  sources$filename[4] <- "cphl_2015-2020.csv"
+  sources <- sources[-5, ]
+  write.csv(sources, path, row.names = FALSE)
+  html <- as.character(assessment_data_dates_panel(path))
+  stopifnot(grepl("BOT: 2026-11-26; CTD: 2026-10-01; PMP: 2026-11-26", html, fixed = TRUE),
+            grepl("Chlorophyll EO: Date not provided", html, fixed = TRUE),
+            grepl("Oxygen model: Not used", html, fixed = TRUE))
+  writeLines("bad,metadata\nx,y", path)
+  stopifnot(inherits(tryCatch(assessment_data_dates_panel(path), error = identity), "error"))
+})
+
 testServer(function(input, output, session) {
   displayed <- reactiveVal(NULL)
   output$banner <- renderUI(draft_assessment_banner(displayed()))

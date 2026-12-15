@@ -26,6 +26,55 @@ draft_assessment_banner <- function(assessment) {
   )
 }
 
+input_filename_date <- function(filename) {
+  filename <- basename(filename)
+  match <- regexpr("_[0-9]{4}-[0-9]{2}-[0-9]{2}\\.(csv|txt)(\\.gz)?$",
+                   filename, ignore.case = TRUE, perl = TRUE)
+  if (match[1] == -1L) return("Date not provided")
+  date <- substr(regmatches(filename, match), 2L, 11L)
+  parsed <- as.Date(date, format = "%Y-%m-%d")
+  if (is.na(parsed) || format(parsed, "%Y-%m-%d") != date) return("Date not provided")
+  date
+}
+
+assessment_data_dates_panel <- function(path) {
+  if (!file.exists(path)) {
+    return(htmltools::tags$div(
+      class = "data-dates", htmltools::tags$strong("Data dates:"),
+      htmltools::tags$span("Unavailable for these cached results; recalculate to record them.")
+    ))
+  }
+  sources <- read.csv(path, stringsAsFactors = FALSE, colClasses = "character")
+  if (!all(c("dataset", "filename") %in% names(sources)) ||
+      anyNA(sources$dataset) || anyNA(sources$filename) ||
+      any(!nzchar(sources$filename)) ||
+      any(!sources$dataset %in% c("BOT", "CTD", "PMP", "CPHL_EO", "DOXY_MODEL")) ||
+      anyDuplicated(sources$dataset)) {
+    stop("Invalid assessment input data sources metadata.")
+  }
+  dates <- vapply(sources$filename, input_filename_date, character(1))
+  in_situ <- sources$dataset %in% c("BOT", "CTD", "PMP")
+  in_situ_dates <- dates[in_situ]
+  in_situ_text <- if (!length(in_situ_dates)) {
+    "Not used"
+  } else if (length(unique(in_situ_dates)) == 1L) {
+    in_situ_dates[1]
+  } else {
+    paste(paste0(sources$dataset[in_situ], ": ", in_situ_dates), collapse = "; ")
+  }
+  indicator_date <- function(dataset) {
+    index <- match(dataset, sources$dataset)
+    if (is.na(index)) "Not used" else dates[index]
+  }
+  htmltools::tags$div(
+    class = "data-dates",
+    htmltools::tags$strong("Data dates:"),
+    htmltools::tags$span(paste0("In-situ: ", in_situ_text)),
+    htmltools::tags$span(paste0("Chlorophyll EO: ", indicator_date("CPHL_EO"))),
+    htmltools::tags$span(paste0("Oxygen model: ", indicator_date("DOXY_MODEL")))
+  )
+}
+
 assessment_map_output <- function(output_id, assessment, height = "400px") {
   htmltools::tags$div(
     class = "assessment-map", style = paste0("height: ", height, ";"),

@@ -120,6 +120,8 @@ local({
       writeLines(paste("Fixture", name, calculation_count), file.path(directory, name))
     }
     writeLines("not an artifact", file.path(directory, "assessment-stdout.log"))
+    writeLines("dataset,filename\nBOT,samples_2026-11-26.csv.gz",
+               file.path(directory, "InputDataSources.csv"))
   }
   run <- function(...) assessment_run_job(root, assessment, storage, client = client,
                                           calculate = calculate, ...)
@@ -134,7 +136,8 @@ local({
   manifest <- jsonlite::fromJSON(rawToChar(objects[[
     key("runs", pointer$run_id, "manifest.json")
   ]]))
-  stopifnot(all(c(assessment_required_files, "StationSamplesBOT.csv.gz", "Units.cpg") %in%
+  stopifnot(all(c(assessment_required_files, "StationSamplesBOT.csv.gz", "Units.cpg",
+                  "InputDataSources.csv") %in%
                   manifest$files$name))
   assessment_check_files(manifest, directory)
   alternate <- storage
@@ -149,6 +152,32 @@ local({
             assessment_cache_complete(storage, assessment))
   assessment_check_files(manifest, directory)
   stopifnot(!any(grepl("^assessment-restore-", list.files(dirname(directory)))))
+  stopifnot(file.exists(file.path(directory, "InputDataSources.csv")))
+
+  # A legacy run without metadata must not retain metadata from a newer local run.
+  legacy <- manifest
+  legacy$files <- legacy$files[legacy$files$name != "InputDataSources.csv", , drop = FALSE]
+  legacy_file <- tempfile()
+  assessment_write_json(legacy, legacy_file)
+  objects[[key("runs", legacy$run_id, "manifest.json")]] <- readBin(
+    legacy_file, "raw", n = file.info(legacy_file)$size
+  )
+  pointer$manifest_md5 <- unname(tools::md5sum(legacy_file))
+  assessment_write_json(pointer, legacy_file)
+  objects[[key("current.json")]] <- readBin(legacy_file, "raw", n = file.info(legacy_file)$size)
+  unlink(legacy_file)
+  assessment_restore(storage, assessment, directory, client)
+  stopifnot(!file.exists(file.path(directory, "InputDataSources.csv")))
+  # Restore the original published metadata for the remaining checks.
+  assessment_write_json(manifest, legacy_file)
+  objects[[key("runs", manifest$run_id, "manifest.json")]] <- readBin(
+    legacy_file, "raw", n = file.info(legacy_file)$size
+  )
+  pointer$manifest_md5 <- unname(tools::md5sum(legacy_file))
+  assessment_write_json(pointer, legacy_file)
+  objects[[key("current.json")]] <- readBin(legacy_file, "raw", n = file.info(legacy_file)$size)
+  unlink(legacy_file)
+  assessment_restore(storage, assessment, directory, client)
 
   # Missing required objects or corrupt bytes must not expose a complete cache.
   artifact_key <- key("runs", manifest$run_id, "output", manifest$files$name[1])

@@ -312,6 +312,11 @@ assessment_restore <- function(storage, assessment, directory, client) {
     get(key("runs", manifest$run_id, "output", name), file.path(staging, name))
   }
   assessment_check_files(manifest, staging)
+  old_sources <- file.path(directory, "InputDataSources.csv")
+  if (!"InputDataSources.csv" %in% manifest$files$name &&
+      file.exists(old_sources) && !file.remove(old_sources)) {
+    stop("Could not remove input metadata from previous assessment results.")
+  }
   for (name in manifest$files$name) {
     if (!file.copy(file.path(staging, name), file.path(directory, name), overwrite = TRUE)) {
       stop("Could not install restored assessment file: ", name)

@@ -23,10 +23,31 @@
 
 .acc-tight .accordion-button { padding: .5rem 1rem !important; } /* thinner header */
 
-.draft-banner-container {
+.assessment-banner-container {
   position: sticky;
   top: 0;
   z-index: 1100;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.draft-banner-container {
+  flex: 1 1 24rem;
+}
+
+.assessment-banner-container > .shiny-html-output:not(:empty) {
+  display: block;
+}
+
+.draft-banner-container:empty,
+.data-dates-container:empty {
+  display: none;
+}
+
+.data-dates-container {
+  margin-left: auto;
+  min-width: 0;
 }
 
 .draft-assessment-banner {
@@ -34,6 +55,35 @@
   color: #664d03;
   padding: 0.6rem 1rem;
   text-align: center;
+  height: 100%;
+}
+
+.data-dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.6rem;
+  background: #eaf3f8;
+  color: #233d4d;
+  padding: 0.4rem 1rem;
+  font-size: 0.85rem;
+}
+
+.data-dates span + span::before {
+  content: "\00b7";
+  margin-right: 0.6rem;
+}
+
+@media (max-width: 700px) {
+  .assessment-banner-container {
+    flex-direction: column;
+  }
+  .data-dates-container {
+    margin-left: 0;
+  }
+  .draft-banner-container {
+    flex-basis: auto;
+  }
 }
 
 .assessment-map {

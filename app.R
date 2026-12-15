@@ -40,7 +40,11 @@ ui <- tagList(
   shinyjs::useShinyjs(),
   textOutput("storage_status"),
   textOutput("assessment_status"),
-  uiOutput("draft_assessment_banner", class = "draft-banner-container"),
+  div(
+    class = "assessment-banner-container",
+    uiOutput("draft_assessment_banner", class = "draft-banner-container"),
+    uiOutput("assessment_data_dates", class = "data-dates-container")
+  ),
   tags$script(
     HTML(
       "
@@ -139,6 +143,15 @@ server <- function(input, output, session) {
   output$draft_assessment_banner <- renderUI({
     draft_assessment_banner(shared_state$assessment)
   })
+
+  output$assessment_data_dates <- renderUI({
+    assessment <- shared_state$assessment
+    if (is.null(assessment)) return(NULL)
+    shared_state$results_version
+    assessment_data_dates_panel(assessment_data_path(assessment, "InputDataSources.csv"))
+  })
+  outputOptions(output, "draft_assessment_banner", suspendWhenHidden = FALSE)
+  outputOptions(output, "assessment_data_dates", suspendWhenHidden = FALSE)
 
   assessment_output_files <- function(assessment) {
     assessment_data_path(assessment, assessment_required_files)

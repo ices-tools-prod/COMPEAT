@@ -5,6 +5,7 @@ local({
   app_environment$app_root <- tempfile("shared-assessments-")
   dir.create(app_environment$app_root)
   sys.source("app_storage.R", envir = app_environment)
+  sys.source("app_helpers.R", envir = app_environment)
   file.copy("app_storage.R", file.path(app_environment$app_root, "app_storage.R"))
   app_environment$assessment_storage <- list(
     mode = "local", data_dir = file.path(app_environment$app_root, "working-data")
@@ -65,6 +66,29 @@ local({
     job$wait(timeout = 60000)
     stopifnot(!job$is_alive())
   }
+
+  testServer(app_environment$server, {
+    path <- app_environment$assessment_data_path("shared", "InputDataSources.csv")
+    dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+    write.csv(data.frame(dataset = "BOT", filename = "samples_2026-01-01.csv"),
+              path, row.names = FALSE)
+    shared_state$assessment <- "shared"
+    shared_state$results_version <- "first"
+    session$flushReact()
+    stopifnot(grepl("In-situ: 2026-01-01", output$assessment_data_dates$html, fixed = TRUE))
+    write.csv(data.frame(dataset = "BOT", filename = "samples_2026-02-02.csv"),
+              path, row.names = FALSE)
+    shared_state$results_version <- "second"
+    session$flushReact()
+    stopifnot(grepl("In-situ: 2026-02-02", output$assessment_data_dates$html, fixed = TRUE))
+    shared_state$assessment <- "independent"
+    session$flushReact()
+    stopifnot(grepl("Unavailable for these cached results",
+                    output$assessment_data_dates$html, fixed = TRUE))
+    shared_state$assessment <- NULL
+    session$flushReact()
+    stopifnot(is.null(output$assessment_data_dates))
+  })
 
   testServer(app_environment$server, {
     session$flushReact()

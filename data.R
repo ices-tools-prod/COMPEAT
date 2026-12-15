@@ -281,6 +281,12 @@ stationSamplesCTD[, Type := "C"]
 stationSamplesPMP <- fread(input = stationSamplesPMPFile, na.strings = "NULL", stringsAsFactors = FALSE, header = TRUE, check.names = TRUE)
 stationSamplesPMP[, Type := "P"]
 
+input_data_sources <- data.frame(
+  dataset = c("BOT", "CTD", "PMP"),
+  filename = basename(c(stationSamplesBOTFile, stationSamplesCTDFile, stationSamplesPMPFile)),
+  stringsAsFactors = FALSE
+)
+
 # Combine station samples
 stationSamples <- rbindlist(list(stationSamplesBOT, stationSamplesCTD, stationSamplesPMP), use.names = TRUE, fill = TRUE)
 
@@ -662,6 +668,9 @@ if (!is.null(indicator_CPHL_EO_02) && file.exists(indicator_CPHL_EO_02)) {
   wk2_CPHL_EO[, IndicatorID := 302]
   wk2_CPHL_EO <- wk2_CPHL_EO[, .(IndicatorID, UnitID, Period, ES, SD, N, NM, GridArea)]
   wk2 <- rbindlist(list(wk2, wk2_CPHL_EO), fill = TRUE)
+  input_data_sources <- rbind(input_data_sources, data.frame(
+    dataset = "CPHL_EO", filename = basename(indicator_CPHL_EO_02)
+  ))
 } else {
   warning("CPHL EO data not available")
 }
@@ -672,6 +681,9 @@ if (!is.null(indicator_DOXY_MODEL_02) && file.exists(indicator_DOXY_MODEL_02)) {
   wk2_DOXY_MODEL[, IndicatorID := 402]
   wk2_DOXY_MODEL <- wk2_DOXY_MODEL[, .(IndicatorID, UnitID, Period, ES, SD, N, NM, GridArea)]
   wk2 <- rbindlist(list(wk2, wk2_DOXY_MODEL), fill = TRUE)          
+  input_data_sources <- rbind(input_data_sources, data.frame(
+    dataset = "DOXY_MODEL", filename = basename(indicator_DOXY_MODEL_02)
+  ))
 } else {
   warning("OXYGEN DEFICIENCY MODEL data not available")
 }
@@ -865,6 +877,7 @@ fwrite(wk5, file = file.path(outputPath, "Assessment_Indicator.csv.gz"))
 #st_write(wk9_shp, file.path(outputPath, "Assessment.shp"), delete_layer = TRUE)
 wk9 <- merge(st_drop_geometry(units[1:4]), wk9, by = "UnitID")
 fwrite(wk9, file = file.path(outputPath, "Assessment.csv.gz"))
+write.csv(input_data_sources, file.path(outputPath, "InputDataSources.csv"), row.names = FALSE)
 
 # # Create plots
 # EQRS_Class_colors <- c("#3BB300", "#99FF66", "#FFCABF", "#FF8066", "#FF0000")

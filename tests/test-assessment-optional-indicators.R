@@ -33,6 +33,14 @@ local({
     eval(assignment(name), environment)
   }
   environment$wk2 <- data.table()
+  environment$stationSamplesBOTFile <- file.path(path, "bot_2026-01-09.csv.gz")
+  environment$stationSamplesCTDFile <- file.path(path, "ctd_2026-01-09.csv.gz")
+  environment$stationSamplesPMPFile <- file.path(path, "pmp_2026-01-09.csv.gz")
+  eval(assignment("input_data_sources"), environment)
+  stopifnot(identical(environment$input_data_sources$dataset, c("BOT", "CTD", "PMP")),
+            identical(environment$input_data_sources$filename,
+                      c("bot_2026-01-09.csv.gz", "ctd_2026-01-09.csv.gz",
+                        "pmp_2026-01-09.csv.gz")))
   cphl_warning <- character()
   withCallingHandlers(
     eval(indicator_block("indicator_CPHL_EO_02"), environment),
@@ -52,7 +60,10 @@ local({
   fwrite(fixture, environment$indicator_CPHL_EO_02)
   environment$wk2 <- data.table()
   eval(indicator_block("indicator_CPHL_EO_02"), environment)
-  stopifnot(nrow(environment$wk2) == 1L, environment$wk2$IndicatorID == 302L)
+  stopifnot(nrow(environment$wk2) == 1L, environment$wk2$IndicatorID == 302L,
+            identical(tail(environment$input_data_sources$dataset, 1), "CPHL_EO"),
+            identical(tail(environment$input_data_sources$filename, 1),
+                      basename(environment$indicator_CPHL_EO_02)))
 
   run_oxygen <- function() {
     warnings <- character()
@@ -75,7 +86,18 @@ local({
   fwrite(fixture, environment$indicator_DOXY_MODEL_02)
   stopifnot(length(run_oxygen()) == 0L, nrow(environment$wk2) == 2L,
             environment$wk2$IndicatorID[2] == 402L,
-            environment$wk2$ES[2] == fixture$ES)
+            environment$wk2$ES[2] == fixture$ES,
+            identical(tail(environment$input_data_sources$dataset, 2),
+                      c("CPHL_EO", "DOXY_MODEL")))
+  environment$outputPath <- path
+  write_sources <- Filter(function(expression) {
+    is.call(expression) && identical(expression[[1]], as.name("write.csv")) &&
+      identical(expression[[2]], as.name("input_data_sources"))
+  }, expressions)
+  stopifnot(length(write_sources) == 1L)
+  eval(write_sources[[1]], environment)
+  saved <- read.csv(file.path(path, "InputDataSources.csv"), stringsAsFactors = FALSE)
+  stopifnot(identical(saved, environment$input_data_sources))
 
   environment$assessmentPeriod <- "COMP 5 (2021-2026)"
   eval(configuration[[1]], environment)
