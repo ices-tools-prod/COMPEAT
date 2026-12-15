@@ -40,6 +40,7 @@ ui <- tagList(
   shinyjs::useShinyjs(),
   textOutput("storage_status"),
   textOutput("assessment_status"),
+  uiOutput("draft_assessment_banner", class = "draft-banner-container"),
   tags$script(
     HTML(
       "
@@ -96,7 +97,10 @@ ui <- tagList(
     )
   ),
   tags$head(
-    tags$link(rel = "stylesheet", type = "text/css", href = "./styles.css")
+    tags$link(
+      rel = "stylesheet", type = "text/css",
+      href = paste0("./styles.css?v=", unname(tools::md5sum(file.path(app_root, "www", "styles.css"))))
+    )
   ),
   navbarPage(
     position = "static-top",
@@ -131,6 +135,10 @@ server <- function(input, output, session) {
 
   assessment_process_name <- NULL
   displayed_job <- NULL
+
+  output$draft_assessment_banner <- renderUI({
+    draft_assessment_banner(shared_state$assessment)
+  })
 
   assessment_output_files <- function(assessment) {
     assessment_data_path(assessment, assessment_required_files)

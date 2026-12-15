@@ -23,3 +23,35 @@
 
 .acc-tight .accordion-button { padding: .5rem 1rem !important; } /* thinner header */
 
+.draft-banner-container {
+  position: sticky;
+  top: 0;
+  z-index: 1100;
+}
+
+.draft-assessment-banner {
+  background: #fff3cd;
+  color: #664d03;
+  padding: 0.6rem 1rem;
+  text-align: center;
+}
+
+.assessment-map {
+  position: relative;
+}
+
+.draft-map-badge {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid #664d03;
+  border-radius: 0.25rem;
+  background: #fff3cd;
+  color: #664d03;
+  font-weight: bold;
+  pointer-events: none;
+}
+

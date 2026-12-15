@@ -69,7 +69,7 @@ moduleStationsServer <- function(id, shared_state, station_configuration, run_as
       bslib::card(
         style = "height: 85vh;",
         full_screen = TRUE,
-        bslib::card_body(leaflet::leafletOutput(ns("map")), padding = 0)
+        bslib::card_body(assessment_map_output(ns("map"), shared_state$assessment), padding = 0)
       )
     })
     

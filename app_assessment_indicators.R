@@ -277,7 +277,7 @@ moduleAssessmentIndicatorsServer <- function(id, shared_state, glossary, run_ass
                           full_screen = T, 
                           card_header("Status",class = "bg-primary py-1 px-3"),
                           card_body(padding = 0,
-                                    leafletOutput(ns("map1"), height = "100%")))
+                                    assessment_map_output(ns("map1"), shared_state$assessment, height = "100%")))
                      ),
               column(width = 6,
                      card(style = paste0("height: ", input$map_display_size*0.95, "vh;"),
@@ -285,7 +285,7 @@ moduleAssessmentIndicatorsServer <- function(id, shared_state, glossary, run_ass
                           card_header("Confidence",
                                       ,class = "bg-primary py-1 px-3"),
                           card_body(padding = 0,
-                          leafletOutput(ns("map2"), height = "100%")))
+                          assessment_map_output(ns("map2"), shared_state$assessment, height = "100%")))
               )
             ))),
         card(min_height = "100vh",

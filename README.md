@@ -11,6 +11,10 @@ Assessment units are defined by OSPAR contracting parties. An assessment unit ca
 
 Indicator results can be calculated either from raw data reported to ICES or indicator results can be reported directly. 
 
+COMP 5 assessments are marked as draft in the app until finalised. The periods
+marked as draft are configured in `draft_assessment_periods` in `app_helpers.R`.
+The banner and map badges do not alter downloaded data.
+
 ### Chlorophyll a from Copernicus
 
 The repository provides two CPHL procedures. See

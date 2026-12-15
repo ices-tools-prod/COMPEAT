@@ -334,7 +334,7 @@ moduleAssessmentServer <- function(id, shared_state, glossary, run_assessment) {
                     full_screen = TRUE,
                     card_header("Status", class = "bg-primary py-1 px-3"),
                     card_body(padding = 0,
-                              leafletOutput(ns("map1"), height = "100%")
+                              assessment_map_output(ns("map1"), shared_state$assessment, height = "100%")
                     )
                   )
                 ),
@@ -344,7 +344,7 @@ moduleAssessmentServer <- function(id, shared_state, glossary, run_assessment) {
                     full_screen = TRUE,
                     card_header("Confidence", class = "bg-primary py-1 px-3"),
                     card_body(padding = 0,
-                              leafletOutput(ns("map2"), height = "100%")
+                              assessment_map_output(ns("map2"), shared_state$assessment, height = "100%")
                     )
                   )
                 )

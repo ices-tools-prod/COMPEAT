@@ -8,6 +8,34 @@ assessment_periods <- c(
   "COMP 4 (2015-2020)"
 )
 
+draft_assessment_periods <- c(
+  "COMP 5 (2021-2026)",
+  "COMP 5 (2015-2020)"
+)
+
+is_draft_assessment <- function(assessment) {
+  !is.null(assessment) && assessment %in% draft_assessment_periods
+}
+
+draft_assessment_banner <- function(assessment) {
+  if (!is_draft_assessment(assessment)) return(NULL)
+  htmltools::tags$div(
+    class = "draft-assessment-banner", role = "status",
+    htmltools::tags$strong("DRAFT ASSESSMENT"),
+    " - COMP 5 results are preliminary and subject to change."
+  )
+}
+
+assessment_map_output <- function(output_id, assessment, height = "400px") {
+  htmltools::tags$div(
+    class = "assessment-map", style = paste0("height: ", height, ";"),
+    leaflet::leafletOutput(output_id, height = height),
+    if (is_draft_assessment(assessment)) {
+      htmltools::tags$span(class = "draft-map-badge", "DRAFT")
+    }
+  )
+}
+
 # Create a color palette with handmade bins.
 
 eqrs_bins <- c(1.0,0.8,0.6,0.4,0.2,0.0)
