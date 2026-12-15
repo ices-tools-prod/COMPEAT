@@ -31,11 +31,15 @@ COPY renv.lock renv.lock
 RUN --mount=type=cache,id=renv-cache,target=${RENV_PATHS_CACHE} \
     R -e 'renv::restore(library = Sys.getenv("R_LIBS_SITE"), prompt = FALSE)'
 
+FROM dependencies AS optimized
+
+RUN find /opt/R/library -type f -name '*.so' -exec strip --strip-debug {} +
+
 FROM base AS runtime
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libuv1t64 pandoc libicu78 libx11-6 libcurl4t64 libssl3t64 zlib1g \
-    gdal-bin libgeos-c1t64 libpng16-16t64 libproj25 libsqlite3-0 \
+    libuv1t64 libicu78 libx11-6 libcurl4t64 libssl3t64 zlib1g \
+    libgdal38 libgeos-c1t64 libpng16-16t64 libproj25 libsqlite3-0 \
     libudunits2-0 libnetcdf22 libfontconfig1 libfreetype6 \
     libfribidi0 libharfbuzz0b libjpeg-turbo8 libtiff6 \
     libwebp7 libwebpmux3 libxml2-16 \
@@ -45,7 +49,7 @@ RUN groupadd -r shiny && \
     useradd -r -g shiny -m -d /home/shiny shiny && \
     chown -R shiny:shiny /srv/shiny-server/
 
-COPY --from=dependencies /opt/R/library /opt/R/library
+COPY --from=optimized /opt/R/library /opt/R/library
 
 USER shiny
 

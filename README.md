@@ -159,8 +159,10 @@ The original single-stage `Dockerfile` is preserved; use
 Open <http://localhost:3838>. The multistage build retains the lockfile's R
 version, restores packages in the `dependencies` stage, and copies a standalone
 R library into the `runtime` stage. Development packages and the renv build cache
-are not copied into the final image. The runtime stage checks that installed R
-package namespaces load before copying application code.
+are not copied into the final image, and debug symbols are stripped from R
+package shared libraries. The image retains the GDAL library but does not include
+the GDAL command-line utilities or Pandoc. The runtime stage checks that installed
+R package namespaces load before copying application code.
 
 Code-only builds reuse dependency layers; changes to `renv.lock` trigger a
 restore. Retain Docker's build cache to benefit from warm builds. BuildKit's renv
