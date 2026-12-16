@@ -39,6 +39,11 @@ the configured grid sizes.
 
 ### Pixel-first bottom oxygen aggregation
 
+See [Bottom oxygen: Copernicus model indicator
+analysis](./BOTTOM_OXYGEN_MODEL_ANALYSIS.md) for the detailed workflow,
+aggregation formulas, geolocation handling, cache behavior, and output
+definitions.
+
 Run `data_doxy_model_copernicus.R` from the repository root with NetCDF files
 in `data/o2_bottom/<year>` and `data/gridunits.shp` (including its companion
 files). Configure the years and months at the top of the script; the default
