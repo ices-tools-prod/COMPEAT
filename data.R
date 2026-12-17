@@ -535,7 +535,7 @@ for(i in 1:nrow(indicators)){
   } else if (name == 'Chlorophyll a (in-situ)') {
     wk[, ES := Chlorophyll.a..ug.l.]
     wk[, ESQ := QV.ODV.Chlorophyll.a..ug.l.]
-  } else if (name == 'Oxygen Deficiency (in-situ)') {
+  } else if (name == 'Oxygen Deficiency' | name == 'Oxygen Deficiency (in-situ)') {
     wk[, ES := Dissolved.Oxygen..ml.l. / 0.7] # Convert ml/l to mg/l by factor of 0.7
     wk[, ESQ := QV.ODV.Dissolved.Oxygen..ml.l.]
   } else if (name == 'Total Nitrogen') {
