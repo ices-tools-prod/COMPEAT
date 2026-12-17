@@ -6,11 +6,16 @@ library(lubridate)
 library(sf)
 library(terra)
 
+indicator_id <- 402L
 year_start <- 2015
 year_end <- 2025
 months <- 7:10
 oxygen_conversion_factor <- 0.032 # Conversion factor from mmol/m^3 to mg/l
 data_path <- "data"
+output_file <- file.path(
+  data_path,
+  paste0("Indicator_DOXY_MODEL_02_copernicus_", year_start, "-", year_end, ".csv")
+)
 
 read_gridunits <- function(path) {
   grids <- st_read(path, quiet = TRUE)
@@ -91,9 +96,14 @@ summarize_pixel_period <- function(r, dates, grids, conversion_factor,
                                    geolocation = NULL, template = NULL) {
   period_months <- sort(unique(month(dates)))
   month_columns <- paste0("CoveredMonth", period_months)
-  pixel_mean <- mean(r, na.rm = TRUE) * conversion_factor
+  pixel_summary <- if (nlyr(r) > 1L) {
+    quantile(r, probs = 0.05, na.rm = TRUE)
+  } else {
+    mean(r, na.rm = TRUE)
+  }
+  pixel_summary <- pixel_summary * conversion_factor
   pixel_count <- sum(!is.na(r))
-  pixels <- c(pixel_mean, pixel_count)
+  pixels <- c(pixel_summary, pixel_count)
   for (m in period_months) {
     pixels <- c(pixels, sum(!is.na(r[[which(month(dates) == m)]])) > 0)
   }
@@ -106,7 +116,7 @@ summarize_pixel_period <- function(r, dates, grids, conversion_factor,
     pixels, grids,
     function(values, coverage_fraction, weights) {
       if (any(is.infinite(values$ES) & coverage_fraction > 0)) {
-        stop("Non-finite oxygen pixel mean")
+        stop("Non-finite oxygen pixel summary")
       }
       valid <- is.finite(values$ES) & values$Count > 0 & coverage_fraction > 0
       covered <- vapply(month_columns, function(column) {
@@ -188,7 +198,7 @@ process_oxygen_year <- function(files, current_year, selected_months, grids,
   summarize_period <- function(indices) {
     result <- summarize_pixel_period(r[[indices]], dates[indices], grids, conversion_factor,
                                      geolocation, template)
-    result[, `:=`(IndicatorId = 301L, Year = as.integer(current_year))]
+    result[, `:=`(IndicatorId = indicator_id, Year = as.integer(current_year))]
     result
   }
 
@@ -244,9 +254,9 @@ for (current_year in seq(year_start, year_end)) {
   year_dir <- file.path(data_path, "o2_bottom", as.character(current_year))
   year_files <- list.files(year_dir, pattern = "\\.nc$", full.names = TRUE)
   if (!length(year_files)) stop("No bottom oxygen files found in ", year_dir)
-  cache_path <- file.path(data_path, paste0("o2_bottom_", current_year, "_pixel_first_v2.rds"))
+  cache_path <- file.path(data_path, paste0("o2_bottom_", current_year, "_pixel_first_v4.rds"))
   cache_key <- list(
-    version = 2L, year = current_year, months = sort(unique(months)),
+    version = 4L, indicator_id = indicator_id, year = current_year, months = sort(unique(months)),
     conversion_factor = oxygen_conversion_factor, grids = grid_signature,
     files = file.info(year_files)[, c("size", "mtime"), drop = FALSE]
   )
@@ -280,4 +290,8 @@ fwrite(monthly_weighted, file.path(data_path, "o2_bottom_monthly_weighted.csv"))
 fwrite(monthly_unweighted, file.path(data_path, "o2_bottom_monthly_unweighted.csv"))
 fwrite(annual_weighted, file.path(data_path, "o2_bottom_annual_weighted.csv"))
 fwrite(annual_unweighted, file.path(data_path, "o2_bottom_annual_unweighted.csv"))
+annual_indicator <- annual_weighted[N > 0, .(
+  UnitID = UnitId, Period = Year, ES, SD, N, NM, GridArea
+)]
+fwrite(annual_indicator, output_file)
 message("Saved oxygen outputs in ", normalizePath(data_path))

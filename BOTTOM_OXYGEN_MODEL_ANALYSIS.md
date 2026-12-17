@@ -48,29 +48,32 @@ non-empty geometries.
 For a selected period, the script first aggregates the raster stack at each
 native model pixel:
 
-1. Calculate the temporal mean of all valid daily values.
-2. Count the valid days contributing to the mean.
+1. Calculate the temporal 5th percentile of valid daily values for annual
+   and monthly summaries.
+2. Count the valid days contributing to the summary.
 3. Mark every selected month that has at least one valid day.
-4. Convert the temporal mean to mg/l.
+4. Convert the pixel summary to mg/l.
 
 This is done before grid-unit or assessment-unit aggregation. For an annual
-period, the mean is therefore calculated directly across all selected daily
-layers in the year. It is not an average of monthly means. The monthly
-workflow repeats the same operation using only the raster layers for that
-month, and the daily workflow calculates one spatial result for each date.
+period, the 5th percentile is calculated directly across all selected daily
+layers in the year using R's default type 7 interpolation, ignoring missing
+values. It is not a percentile of spatial values or an average of monthly
+summaries. The monthly workflow calculates the same percentile using only
+the days in that month. The daily workflow calculates one spatial result for
+each date; its single value per pixel is unchanged.
 
 The script then uses `exactextractr` to extract the pixel summaries into every
 grid-unit polygon. Within a grid-unit intersection:
 
-- `ES` is the area-weighted mean of valid temporal pixel means.
-- `SD` is the weighted population standard deviation of those pixel means.
+- `ES` is the area-weighted mean of valid temporal pixel summaries.
+- `SD` is the weighted population standard deviation of those pixel summaries.
 - `N` is the sum of the pixel valid-day counts multiplied by pixel
   polygon-coverage fractions. It is a fractional coverage-weighted
   count, not an ordinary observation count or an effective sample size.
 - `CoveredMonth<N>` is true if at least one valid pixel for that month
   intersects the grid unit.
 
-Only pixels with a finite temporal mean, a positive valid-day count, and
+Only pixels with a finite temporal summary, a positive valid-day count, and
 positive polygon coverage contribute to grid-unit statistics.
 
 ## Curvilinear model grids
@@ -84,8 +87,8 @@ than a regular projected grid. For these inputs, the script:
 4. Projects the summaries to `EPSG:4326` using nearest-neighbour sampling.
 5. Uses the rectified summaries for grid-unit extraction.
 
-Georeferencing is performed after temporal pixel means and valid-day counts
-are calculated. Nearest-neighbour sampling keeps both mean and count
+Georeferencing is performed after temporal pixel summaries and valid-day counts
+are calculated. Nearest-neighbour sampling keeps both summary and count
 summaries at the native-pixel level during rectification. The script stops
 if required geolocation metadata or a valid CRS is missing.
 
@@ -138,8 +141,11 @@ The script writes the following files in `data/`:
 | `o2_bottom_monthly_unweighted.csv` | Assessment unit, year, and month | `IndicatorId`, `UnitId`, `Year`, `Month`, `ES`, `SD`, `N`, `NM`, `GridArea` |
 | `o2_bottom_annual_weighted.csv` | Assessment unit and year | `IndicatorId`, `UnitId`, `Year`, `ES`, `SD`, `N`, `NM`, `GridArea` |
 | `o2_bottom_annual_unweighted.csv` | Assessment unit and year | `IndicatorId`, `UnitId`, `Year`, `ES`, `SD`, `N`, `NM`, `GridArea` |
+| `Indicator_DOXY_MODEL_02_copernicus_<start>-<end>.csv` | Covered assessment unit and year, weighted | `UnitID`, `Period`, `ES`, `SD`, `N`, `NM`, `GridArea` |
 
-The `IndicatorId` in these outputs is `301`. All concentration estimates
+The `IndicatorId` in the detailed outputs is configured as `402L`. The
+indicator export follows the chlorophyll export format and excludes units
+without valid coverage. All concentration estimates
 (`ES` and `SD`) are in mg/l. `N` and `NM` use the definitions above.
 
 The script also retains in its cache the intermediate grid-unit summaries:
@@ -152,22 +158,24 @@ The script also retains in its cache the intermediate grid-unit summaries:
 Each processed year is cached at:
 
 ```text
-data/o2_bottom_<year>_pixel_first_v2.rds
+data/o2_bottom_<year>_pixel_first_v4.rds
 ```
 
 The cache key is versioned and includes:
 
-- Script cache format version 2.
+- Script cache format version 4.
+- Indicator ID.
 - Year.
 - Selected months.
 - Oxygen conversion factor.
 - MD5 signatures of the grid shapefile and sidecars.
 - Source NetCDF file size and modification time.
 
-Changing the selected months or conversion factor, editing the grid
+Changing the indicator ID, selected months or conversion factor, editing the grid
 shapefile, or changing a source file's size or modification time causes
 reprocessing for that year. The cache is not used when source NetCDF files
-are unavailable. Version 1 caches are ignored because they did not handle
+are unavailable. Earlier caches are ignored: version 3 used monthly pixel
+means, version 2 used annual pixel means, and version 1 did not handle
 curvilinear geolocation metadata.
 
 ## Validation

@@ -48,15 +48,20 @@ Run `data_doxy_model_copernicus.R` from the repository root with NetCDF files
 in `data/o2_bottom/<year>` and `data/gridunits.shp` (including its companion
 files). Configure the years and months at the top of the script; the default
 season is July–October.
+The configured indicator ID defaults to `402L`. The annual weighted indicator
+export is `data/Indicator_DOXY_MODEL_02_copernicus_<start>-<end>.csv`, with
+columns `UnitID`, `Period`, `ES`, `SD`, `N`, `NM`, and `GridArea`; it excludes
+units without valid coverage.
 
-The script first averages valid daily values at each native raster pixel,
-then averages those pixel means within each grid-unit intersection using
+For annual and monthly outputs, the script first calculates the 5th percentile
+of valid daily values at each native raster pixel (R type 7 interpolation),
+then averages those pixel percentiles within each grid-unit intersection using
 pixel-intersection area weights. Finally it combines grid-unit estimates by
 assessment unit. Weighted outputs use the shapefile's `GridArea` as weights;
 unweighted outputs give each contributing grid unit equal weight. Annual
-estimates are calculated directly from daily pixels, not from monthly means.
-Monthly outputs use the same pixel-first hierarchy within each month.
-For curvilinear NetCDF inputs, temporal means and coverage counts are still
+estimates are calculated directly from the selected daily pixels, not from
+monthly percentiles. Monthly outputs use only the days within each month.
+For curvilinear NetCDF inputs, temporal summaries and coverage counts are still
 calculated at native pixels first. Their GDAL geolocation arrays are then
 restored and the summaries are rectified to a common geographic grid using
 nearest-neighbour sampling before polygon extraction.
@@ -65,7 +70,7 @@ The `o2_bottom_annual_weighted.csv`, `o2_bottom_annual_unweighted.csv` and
 corresponding monthly files contain:
 
 - `ES`: the aggregated oxygen concentration in mg/l.
-- `SD`: population spatial spread of temporal pixel means, combining
+- `SD`: population spatial spread of temporal pixel summaries, combining
   within-grid and between-grid variance with the same grid weights as `ES`.
   This does not include daily variability within a pixel.
 - `N`: valid pixel-day contributions, fractionally allocated at polygon
@@ -73,7 +78,7 @@ corresponding monthly files contain:
   number of grids nor an independent/effective sample size. Existing
   confidence calculations using `N` should be interpreted accordingly.
   For curvilinear inputs these counts are sampled onto the common rectified
-  grid together with the pixel means.
+  grid together with the pixel summaries.
 - `NM`: distinct selected months with valid contributing data anywhere in
   the unit, not months covered by every grid.
 - `GridArea`: the sum of shapefile areas, in square metres, for distinct
@@ -85,13 +90,14 @@ corresponding monthly files contain:
 The daily `o2_bottom_<year>_processed.csv` and combined
 `o2_bottom_processed.csv` retain their existing columns, with the same spatial
 hierarchy applied per day. Old processed CSVs are not reused as inputs.
-Separate `o2_bottom_<year>_pixel_first_v2.rds` caches retain the grid summaries
-and outputs; changes to selected months, conversion factor, source file
+Separate `o2_bottom_<year>_pixel_first_v4.rds` caches retain the grid summaries
+and outputs; changes to the indicator ID, selected months, conversion factor, source file
 paths/sizes/modification times, or grid shapefile contents invalidate them.
 Source files must remain available when reusing caches.
-Version 1 caches are ignored because they did not handle curvilinear
-geolocation arrays. Processing stops with an explicit error if no valid
-pixels intersect any grid unit, rather than saving an empty result.
+Earlier caches are ignored because version 3 used monthly pixel means,
+version 2 used annual pixel means, and version 1 did not handle curvilinear
+geolocation arrays. Processing stops with an explicit error if no valid pixels
+intersect any grid unit, rather than saving an empty result.
 
 Run the synthetic-raster regression tests with
 `Rscript tests\test-o2-pixel-first.R`.
