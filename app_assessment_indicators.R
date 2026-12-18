@@ -21,11 +21,14 @@ moduleAssessmentIndicatorsUI <- function(id) {
           sliderInput(ns("map_display_size"), label = "Map size (% Screen Height)", min = 0, max = 100, value = 50), 
           checkboxInput(ns("show_legend"), "Show Legend", value = TRUE),
           downloadButton(ns("downloadAssessmentIndicators"), "Download"),
-          accordion(open=TRUE,
-            accordion_panel(title = "Customise Table ",
-                            uiOutput(ns("indicator_cols_ui"))
-              ),
-            accordion_panel("Glossary", DTOutput(ns("glossary")))
+          conditionalPanel(
+            condition = "input.results_view === 'Data'", ns = ns,
+            accordion(open=TRUE,
+              accordion_panel(title = "Customise Table ",
+                              uiOutput(ns("indicator_cols_ui"))
+                ),
+              accordion_panel("Glossary", DTOutput(ns("glossary")))
+            )
           )
         ), 
         uiOutput(ns("main_panel"))
@@ -273,29 +276,32 @@ moduleAssessmentIndicatorsServer <- function(id, shared_state, glossary, run_ass
     
     output$main_panel <- renderUI({
       if (is.null(shared_state$assessment)) return(NULL)
-      tagList(
-        accordion(open = TRUE,
-          accordion_panel(title = "Maps", class = "py-1 px-1",
-            fluidRow(
-              column(width = 6,
-                     card(style = paste0("height: ", input$map_display_size*0.95, "vh;"),
-                          full_screen = T, 
-                          card_header("Status",class = "bg-primary py-1 px-3"),
-                          card_body(padding = 0,
-                                    assessment_map_output(ns("map1"), shared_state$assessment, height = "100%")))
-                     ),
-              column(width = 6,
-                     card(style = paste0("height: ", input$map_display_size*0.95, "vh;"),
-                          full_screen = T, 
-                          card_header("Confidence",
-                                      ,class = "bg-primary py-1 px-3"),
-                          card_body(padding = 0,
-                          assessment_map_output(ns("map2"), shared_state$assessment, height = "100%")))
-              )
-            ))),
-        card(min_height = "100vh",
-             full_screen = T,
-             DTOutput(ns("data")) %>% withSpinner())
+      tabsetPanel(
+        id = ns("results_view"), selected = isolate(input$results_view),
+        tabPanel("Maps",
+          fluidRow(class = "mx-0",
+            column(width = 6,
+                   card(style = paste0("height: ", input$map_display_size*0.95, "vh;"),
+                        full_screen = T,
+                        card_header("Status",class = "bg-primary py-1 px-3"),
+                        card_body(padding = 0,
+                                  assessment_map_output(ns("map1"), shared_state$assessment, height = "100%")))
+                   ),
+            column(width = 6,
+                   card(style = paste0("height: ", input$map_display_size*0.95, "vh;"),
+                        full_screen = T,
+                        card_header("Confidence",
+                                    ,class = "bg-primary py-1 px-3"),
+                        card_body(padding = 0,
+                        assessment_map_output(ns("map2"), shared_state$assessment, height = "100%")))
+            )
+          )
+        ),
+        tabPanel("Data",
+          card(min_height = "100vh",
+               full_screen = T,
+               DTOutput(ns("data")) %>% withSpinner())
+        )
       )
     })
   })

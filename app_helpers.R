@@ -40,7 +40,7 @@ input_filename_date <- function(filename) {
 assessment_data_dates_panel <- function(path) {
   if (!file.exists(path)) {
     return(htmltools::tags$div(
-      class = "data-dates", htmltools::tags$strong("Data dates:"),
+      class = "data-dates", htmltools::tags$strong("Data extrated/processed:"),
       htmltools::tags$span("Unavailable for these cached results; recalculate to record them.")
     ))
   }
@@ -68,7 +68,7 @@ assessment_data_dates_panel <- function(path) {
   }
   htmltools::tags$div(
     class = "data-dates",
-    htmltools::tags$strong("Data dates:"),
+    htmltools::tags$strong("Data extrated/processed:"),
     htmltools::tags$span(paste0("In-situ: ", in_situ_text)),
     htmltools::tags$span(paste0("Phosphate model: ", indicator_date("PHOS_MODEL"))),
     htmltools::tags$span(paste0("Chlorophyll EO: ", indicator_date("CPHL_EO"))),

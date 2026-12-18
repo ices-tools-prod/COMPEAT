@@ -38,8 +38,11 @@ station_configuration <- read_yaml(file.path(app_root, "app_stations_config.yml"
 
 ui <- tagList(
   shinyjs::useShinyjs(),
-  textOutput("storage_status"),
-  textOutput("assessment_status"),
+  div(
+    class = "status-bar",
+    textOutput("assessment_status"),
+    textOutput("storage_status")
+  ),
   div(
     class = "assessment-banner-container",
     uiOutput("draft_assessment_banner", class = "draft-banner-container"),

@@ -21,6 +21,11 @@ shown as "Date not provided", and an unused indicator as "Not used". Older
 cached results have no recorded input metadata; recalculate them to display
 their dates. The metadata is saved and restored with the assessment outputs.
 
+Assessment and indicator score results have Maps and Data tabs; indicator
+trends have Chart and Data tabs. Selections apply to both views.
+Table column controls and the indicator score glossary appear on the Data tab.
+Trend charts show the N value beneath each year.
+
 ### Chlorophyll a from Copernicus
 
 The repository provides two CPHL procedures. See

@@ -23,17 +23,25 @@
 
 .acc-tight .accordion-button { padding: .5rem 1rem !important; } /* thinner header */
 
+.status-bar {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.status-bar > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#storage_status {
+  text-align: right;
+}
+
 .assessment-banner-container {
   position: sticky;
   top: 0;
   z-index: 1100;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-}
-
-.draft-banner-container {
-  flex: 1 1 24rem;
 }
 
 .assessment-banner-container > .shiny-html-output:not(:empty) {
@@ -43,11 +51,6 @@
 .draft-banner-container:empty,
 .data-dates-container:empty {
   display: none;
-}
-
-.data-dates-container {
-  margin-left: auto;
-  min-width: 0;
 }
 
 .draft-assessment-banner {
@@ -74,18 +77,6 @@
   margin-right: 0.6rem;
 }
 
-@media (max-width: 700px) {
-  .assessment-banner-container {
-    flex-direction: column;
-  }
-  .data-dates-container {
-    margin-left: 0;
-  }
-  .draft-banner-container {
-    flex-basis: auto;
-  }
-}
-
 .assessment-map,
 .assessment-chart {
   position: relative;
@@ -93,11 +84,6 @@
 
 .draft-map-badge,
 .draft-chart-badge {
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1000;
   padding: 0.2rem 0.6rem;
   border: 1px solid #664d03;
   border-radius: 0.25rem;
@@ -105,5 +91,17 @@
   color: #664d03;
   font-weight: bold;
   pointer-events: none;
+}
+
+.draft-map-badge {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+}
+
+.draft-chart-badge {
+  display: inline-block;
 }
 

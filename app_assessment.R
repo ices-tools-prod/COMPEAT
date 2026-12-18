@@ -322,38 +322,38 @@ moduleAssessmentServer <- function(id, shared_state, glossary, run_assessment) {
     
     output$main_panel <- renderUI({
       if (is.null(shared_state$assessment)) return(NULL)
-      tagList(
-        accordion(
-            open = TRUE,
-            accordion_panel(
-              title = "Maps", class = "py-1 px-1",
-              fluidRow(
-                column(
-                  width = 6,
-                  card(style = paste0("height: ", input$map_display_size * 0.95, "vh;"),
-                    full_screen = TRUE,
-                    card_header("Status", class = "bg-primary py-1 px-3"),
-                    card_body(padding = 0,
-                              assessment_map_output(ns("map1"), shared_state$assessment, height = "100%")
-                    )
-                  )
-                ),
-                column(
-                  width = 6,
-                  card(style = paste0("height: ", input$map_display_size * 0.95, "vh;"),
-                    full_screen = TRUE,
-                    card_header("Confidence", class = "bg-primary py-1 px-3"),
-                    card_body(padding = 0,
-                              assessment_map_output(ns("map2"), shared_state$assessment, height = "100%")
-                    )
-                  )
+      tabsetPanel(
+        id = ns("results_view"), selected = isolate(input$results_view),
+        tabPanel("Maps",
+          fluidRow(class = "mx-0",
+            column(
+              width = 6,
+              card(style = paste0("height: ", input$map_display_size * 0.95, "vh;"),
+                full_screen = TRUE,
+                card_header("Status", class = "bg-primary py-1 px-3"),
+                card_body(padding = 0,
+                          assessment_map_output(ns("map1"), shared_state$assessment, height = "100%")
                 )
               )
-            )),
-        card(
-          style = "height: 85vh;",
-          full_screen = TRUE,
-          DTOutput(ns("assessmentTable")) %>% withSpinner()
+            ),
+            column(
+              width = 6,
+              card(style = paste0("height: ", input$map_display_size * 0.95, "vh;"),
+                full_screen = TRUE,
+                card_header("Confidence", class = "bg-primary py-1 px-3"),
+                card_body(padding = 0,
+                          assessment_map_output(ns("map2"), shared_state$assessment, height = "100%")
+                )
+              )
+            )
+          )
+        ),
+        tabPanel("Data",
+          card(
+            style = "height: 85vh;",
+            full_screen = TRUE,
+            DTOutput(ns("assessmentTable")) %>% withSpinner()
+          )
         )
       )
     })

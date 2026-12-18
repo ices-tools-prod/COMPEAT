@@ -1,3 +1,13 @@
+annual_indicator_year_labels <- function(years, data) {
+  vapply(years, function(year) {
+    counts <- data$N[!is.na(data$Period) & data$Period == year]
+    if (!length(counts)) return(as.character(year))
+    paste0(year, "\nN =\n",
+           paste(format(counts, trim = TRUE, scientific = FALSE, big.mark = ","),
+                 collapse = ", "))
+  }, character(1))
+}
+
 # Define UI for the module
 moduleAnnualIndicatorsUI <- function(id) {
   ns <- NS(id)
@@ -14,7 +24,10 @@ moduleAnnualIndicatorsUI <- function(id) {
         uiOutput(ns("unitSelector")),
         uiOutput(ns("indicatorSelector")),
         sliderInput(ns("plot_display_size"), label = "Plot size (% Screen Height)", min = 0, max = 100, value = 70), 
-        uiOutput(ns("indicator_cols_ui")),
+        conditionalPanel(
+          condition = "input.results_view === 'Data'", ns = ns,
+          uiOutput(ns("indicator_cols_ui"))
+        ),
         shiny::downloadButton(ns("downloadAnnualIndicators"), "Download")),
         uiOutput(ns("main_panel"))
       )
@@ -102,42 +115,52 @@ moduleAnnualIndicatorsServer <- function(id, shared_state, glossary, run_assessm
 
     output$chart <- renderPlot({
       req(plot_data())
-      theme_custom <- theme(
-        
-        text = element_text(size = 18),
-          
-        panel.grid = element_blank(),#
-        panel.grid.major.y = element_line(colour = "#e3e1e1", linetype = 2),
-      )
-      
-      theme_set(theme_bw(base_size = 18) + theme_custom)
       unit_data <- plot_data()
-      
-      shiny::validate(need(nrow(unit_data) >0, "No data available for this Indicator in the selected Unit and Assessment"))
-      
-      if (nrow(unit_data) > 0){
-        
-        x_breaks <- seq(plot_data()[1,]$YearMin, plot_data()[1,]$YearMax)
-        indicatorMetric <- unit_data[1,]$Metric
-        plot <- ggplot(unit_data, aes(x = factor(Period, levels = YearMin:YearMax), y = ES)) +
-          geom_col() +
-          geom_text(aes(label = paste("N =",N)), vjust = -1, hjust = 1.2, size = 5) +
-          geom_hline(aes(yintercept = ET, colour = "Red"), show.legend = F) +
-          annotate("text", x = 5.5, y = unique(unit_data$ET), 
-                   label = "Eutrophication Target/Threshold", vjust = 1.2, colour = "Red", size = 6) +
-          scale_x_discrete("Year", breaks = x_breaks, drop=FALSE) +
-          scale_y_continuous(name = unique(unit_data$Units), limits = c(0, NA)) +
-          labs(title = paste(input$indicator, "in Unit:", input$unit),
-               subtitle = paste0("(", stringr::str_to_title(indicatorMetric),")"),
-               caption = paste("OSPAR COMPEAT Assessment:", shared_state$assessment))
-        
-        if (indicatorMetric == "Mean") {
-          plot <- plot +
-            geom_errorbar(aes(ymin = ES - CI, ymax = ES + CI), width = .2, show.legend = F)
-        }
-        plot
+      shiny::validate(need(nrow(unit_data) > 0, "No data available for this Indicator in the selected Unit and Assessment"))
+
+      x_breaks <- seq(unit_data[1,]$YearMin, unit_data[1,]$YearMax)
+      plot_width <- session$rootScope()$clientData[[paste0("output_", ns("chart"), "_width")]]
+      if (is.null(plot_width) || plot_width <= 0) plot_width <- 800
+      width_per_year <- max(1, plot_width - 60) / length(x_breaks)
+      rotate_labels <- width_per_year < 50
+      theme_custom <- theme(
+        text = element_text(size = 18),
+        panel.grid = element_blank(),
+        panel.grid.major.y = element_line(colour = "#e3e1e1", linetype = 2),
+        axis.text.x = element_text(size = if (width_per_year < 100) 10 else 12,
+                                   lineheight = 0.9, angle = if (rotate_labels) 90 else 0,
+                                   hjust = if (rotate_labels) 1 else 0.5),
+        legend.position = "top",
+        legend.justification = "left"
+      )
+      indicatorMetric <- unit_data[1,]$Metric
+      plot <- ggplot(unit_data, aes(x = factor(Period, levels = x_breaks), y = ES)) +
+        theme_bw(base_size = 18) + theme_custom +
+        geom_col(fill = "#2c3e50") +
+        scale_x_discrete("Year", breaks = x_breaks, drop = FALSE,
+                         labels = function(years) annual_indicator_year_labels(years, unit_data)) +
+        scale_y_continuous(name = unique(unit_data$Units), limits = c(0, NA)) +
+        labs(title = stringr::str_wrap(paste(input$indicator, "in Unit:", input$unit),
+                                       width = max(20, floor((plot_width - 70) / 10))),
+             subtitle = paste0("(", stringr::str_to_title(indicatorMetric),")"),
+             caption = stringr::str_wrap(
+               paste("OSPAR COMPEAT Assessment:", shared_state$assessment),
+               width = max(25, floor((plot_width - 30) / 7))
+             ))
+
+      if (indicatorMetric == "Mean") {
+        plot <- plot +
+          geom_errorbar(aes(ymin = ES - CI, ymax = ES + CI), width = .2, show.legend = F)
       }
-    })
+      if (any(is.finite(unit_data$ET))) {
+        plot <- plot +
+          geom_hline(aes(yintercept = ET, colour = "Eutrophication target/threshold"),
+                     na.rm = TRUE) +
+          scale_colour_manual(values = c("Eutrophication target/threshold" = "#c0392b"),
+                              name = NULL)
+      }
+      plot
+    }, execOnResize = TRUE)
     
     starting_columns <- c("Code.x", "Description", "Name", "Parameters", "Metric", "Units", "Period", "N", "ES", "ET", "STC", "TC_Class", "SSC", "SC_Class", "C", "C_Class", "EQRS", "EQRS_Class")
     
@@ -171,19 +194,24 @@ moduleAnnualIndicatorsServer <- function(id, shared_state, glossary, run_assessm
     
     output$main_panel <- renderUI({
       if (is.null(shared_state$assessment)) return(NULL)
-      tagList(
-        card(style = paste0("height: ", input$plot_display_size*0.95, "vh;"),
-           full_screen = TRUE,
-           htmltools::bindFillRole(div(
-             class = "assessment-chart",
-             plotOutput(ns("chart"), height = "100%"),
-             if (is_draft_assessment(shared_state$assessment)) {
-               tags$span(class = "draft-chart-badge", "DRAFT")
-             }
-           ), item = TRUE, container = TRUE)),
-      card(style = paste0("height: ", 75, "vh;"),
-           full_screen = T,
-           DTOutput(ns("data")) %>% withSpinner())
+      tabsetPanel(
+        id = ns("results_view"), selected = isolate(input$results_view),
+        tabPanel("Chart",
+          card(style = paste0("height: ", input$plot_display_size*0.95, "vh;"),
+               full_screen = TRUE,
+               if (is_draft_assessment(shared_state$assessment)) {
+                 card_header(tags$span(class = "draft-chart-badge", "DRAFT"), class = "py-1")
+               },
+               htmltools::bindFillRole(div(
+                 class = "assessment-chart",
+                 plotOutput(ns("chart"), height = "100%")
+               ), item = TRUE, container = TRUE))
+        ),
+        tabPanel("Data",
+          card(style = paste0("height: ", 75, "vh;"),
+               full_screen = T,
+               DTOutput(ns("data")) %>% withSpinner())
+        )
       )
     })
     output$downloadAnnualIndicators <- shiny::downloadHandler(
