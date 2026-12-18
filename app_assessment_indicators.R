@@ -85,10 +85,15 @@ moduleAssessmentIndicatorsServer <- function(id, shared_state, glossary, run_ass
           mutate(across(where(is.double), ~ round(.x, 2)))
     })
     
-    output$indicatorSelector <- renderUI({ 
+    output$indicatorSelector <- renderUI({
       req(indicator_data())
-      indicators <- unique(indicator_data()$Name) %>% sort()
-      selectInput(session$ns("indicator"), "Select Indicator:", choices = indicators)
+      indicators <- unique(indicator_data()[, .(IndicatorID, CategoryID, Name)])
+      indicators <- indicators[order(IndicatorID, Name)]
+      indicator_choices <- stats::setNames(
+        indicators$Name,
+        ifelse(!is.na(indicators$CategoryID), paste0("* ", indicators$Name), indicators$Name)
+      )
+      selectInput(session$ns("indicator"), "Select Indicator:", choices = indicator_choices)
     })
 
     units <- reactive({
