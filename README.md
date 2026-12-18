@@ -102,6 +102,46 @@ intersect any grid unit, rather than saving an empty result.
 Run the synthetic-raster regression tests with
 `Rscript tests\test-o2-pixel-first.R`.
 
+### Winter phosphate from Copernicus
+
+Run `data_phos_model_copernicus.R` from the repository root, with the same
+`data/gridunits.shp` and Copernicus Marine login as the CPHL EO procedure.
+It downloads `po4` from `cmems_mod_nws_bgc-po4_my_7km-3D_P1D-m` using the same
+grid-unit bounding box. The default indicator ID is `202L` and winter years
+are 2015–2026. Winter year 2015 includes December 2014 and January–February
+2015; downloads include only December–February and depths 0–10 m.
+
+At each pixel and day, the arithmetic mean of valid model depth levels within
+0–10 m is used; a pixel with no valid depths remains missing. Source
+concentrations in mmol/m³ are numerically equal to the output unit **umol/l**.
+Unsupported units or missing depth/time metadata stop processing.
+The phosphate and CPHL EO scripts share `data_copernicus_pixel_first.R`:
+daily depth-averaged pixels are aggregated temporally per pixel, then spatially
+to grid units using pixel-intersection areas, then to assessment units using
+`GridArea` weights (or equal grid weights for unweighted outputs).
+Annual means use all valid winter pixel-days directly, not an equal-weighted
+mean of the three monthly means. `N` counts pixel-days, not depth samples;
+`NM` counts covered winter months, with a maximum of three.
+
+NetCDF downloads, per-winter processed CSVs and pixel-first RDS caches use the
+dataset ID followed by the **winter year**, including December of the previous
+calendar year. Combined daily, monthly/annual grid, weighted and unweighted
+outputs follow the same naming and column structure as CPHL EO. Their `Year`
+column is the winter year, while `Month` and `Day` remain calendar values.
+The annual indicator is
+`data/Indicator_PHOS_MODEL_02_copernicus_<start>-<end>.csv`, with columns
+`UnitID`, `Period`, `ES`, `SD`, `N`, `NM`, and `GridArea`. `ES` and `SD` are
+in umol/l; `Period` is the winter year. Units without valid coverage are
+excluded from this indicator export.
+Caches are invalidated by changes to the year, selected months, depth range,
+indicator ID, unit, shared aggregation code, grid shapefile, or source file
+size/modification time. Source NetCDF files must remain available.
+This procedure produces indicator files; it does not enable a new indicator
+in the app's assessment configuration.
+
+Run the synthetic NetCDF regression tests with
+`Rscript tests\test-phos-pixel-first.R`.
+
 ### Assessment Units
 
 ### Indicators
