@@ -7,6 +7,7 @@ library(shinycssloaders)
 source("app_helpers.R")
 source("app_assessment.R")
 source("app_assessment_indicators.R")
+source("app_annual_indicators.R")
 source("app_stations.R")
 
 draft <- "COMP 5 (2021-2026)"
@@ -94,3 +95,25 @@ check_maps <- function(module, expected_maps) {
 check_maps(moduleAssessmentServer, 2L)
 check_maps(moduleAssessmentIndicatorsServer, 2L)
 check_maps(moduleStationsServer, 1L)
+
+check_trend_chart <- function() {
+  state <- reactiveValues(assessment = draft)
+  testServer(moduleAnnualIndicatorsServer, args = list(
+    shared_state = state,
+    glossary = NULL,
+    run_assessment = function(...) NULL
+  ), {
+    session$setInputs(plot_display_size = 70)
+    html <- output$main_panel$html
+    stopifnot(grepl("draft-chart-badge", html, fixed = TRUE),
+              grepl("DRAFT", html, fixed = TRUE))
+    state$assessment <- final
+    session$flushReact()
+    stopifnot(!grepl("draft-chart-badge", output$main_panel$html, fixed = TRUE))
+    state$assessment <- NULL
+    session$flushReact()
+    stopifnot(is.null(output$main_panel))
+  })
+}
+
+check_trend_chart()

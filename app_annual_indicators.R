@@ -176,7 +176,13 @@ moduleAnnualIndicatorsServer <- function(id, shared_state, glossary, run_assessm
       tagList(
         card(style = paste0("height: ", input$plot_display_size*0.95, "vh;"),
            full_screen = TRUE,
-           plotOutput(ns("chart"))),
+           div(
+             class = "assessment-chart",
+             plotOutput(ns("chart")),
+             if (is_draft_assessment(shared_state$assessment)) {
+               tags$span(class = "draft-chart-badge", "DRAFT")
+             }
+           )),
       card(style = paste0("height: ", 75, "vh;"),
            full_screen = T,
            DTOutput(ns("data")) %>% withSpinner())

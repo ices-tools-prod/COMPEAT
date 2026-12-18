@@ -86,11 +86,13 @@
   }
 }
 
-.assessment-map {
+.assessment-map,
+.assessment-chart {
   position: relative;
 }
 
-.draft-map-badge {
+.draft-map-badge,
+.draft-chart-badge {
   position: absolute;
   top: 10px;
   left: 50%;
