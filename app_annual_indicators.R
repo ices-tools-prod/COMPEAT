@@ -111,9 +111,7 @@ moduleAnnualIndicatorsServer <- function(id, shared_state, glossary, run_assessm
       )
       
       theme_set(theme_bw(base_size = 18) + theme_custom)
-      if (nrow(plot_data()) > 0){
-        unit_data <- filter(plot_data(), Description == input$unit)
-      }
+      unit_data <- plot_data()
       
       shiny::validate(need(nrow(unit_data) >0, "No data available for this Indicator in the selected Unit and Assessment"))
       
@@ -176,13 +174,13 @@ moduleAnnualIndicatorsServer <- function(id, shared_state, glossary, run_assessm
       tagList(
         card(style = paste0("height: ", input$plot_display_size*0.95, "vh;"),
            full_screen = TRUE,
-           div(
+           htmltools::bindFillRole(div(
              class = "assessment-chart",
-             plotOutput(ns("chart")),
+             plotOutput(ns("chart"), height = "100%"),
              if (is_draft_assessment(shared_state$assessment)) {
                tags$span(class = "draft-chart-badge", "DRAFT")
              }
-           )),
+           ), item = TRUE, container = TRUE)),
       card(style = paste0("height: ", 75, "vh;"),
            full_screen = T,
            DTOutput(ns("data")) %>% withSpinner())

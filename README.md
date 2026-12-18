@@ -15,11 +15,11 @@ COMP 5 assessments are marked as draft in the app until finalised. The periods
 marked as draft are configured in `draft_assessment_periods` in `app_helpers.R`.
 The banner and map badges do not alter downloaded data.
 
-The banner's data dates come from the filenames actually used to calculate the
-displayed results. A missing date is shown as "Date not provided", and an
-unused indicator as "Not used". Older cached results have no recorded input
-metadata; recalculate them to display their dates. The metadata is saved and
-restored with the assessment outputs.
+The banner's data dates, including the phosphate model date, come from the
+filenames actually used to calculate the displayed results. A missing date is
+shown as "Date not provided", and an unused indicator as "Not used". Older
+cached results have no recorded input metadata; recalculate them to display
+their dates. The metadata is saved and restored with the assessment outputs.
 
 ### Chlorophyll a from Copernicus
 

@@ -48,7 +48,7 @@ assessment_data_dates_panel <- function(path) {
   if (!all(c("dataset", "filename") %in% names(sources)) ||
       anyNA(sources$dataset) || anyNA(sources$filename) ||
       any(!nzchar(sources$filename)) ||
-      any(!sources$dataset %in% c("BOT", "CTD", "PMP", "CPHL_EO", "DOXY_MODEL")) ||
+      any(!sources$dataset %in% c("BOT", "CTD", "PMP", "PHOS_MODEL", "CPHL_EO", "DOXY_MODEL")) ||
       anyDuplicated(sources$dataset)) {
     stop("Invalid assessment input data sources metadata.")
   }
@@ -70,6 +70,7 @@ assessment_data_dates_panel <- function(path) {
     class = "data-dates",
     htmltools::tags$strong("Data dates:"),
     htmltools::tags$span(paste0("In-situ: ", in_situ_text)),
+    htmltools::tags$span(paste0("Phosphate model: ", indicator_date("PHOS_MODEL"))),
     htmltools::tags$span(paste0("Chlorophyll EO: ", indicator_date("CPHL_EO"))),
     htmltools::tags$span(paste0("Oxygen model: ", indicator_date("DOXY_MODEL")))
   )
