@@ -42,6 +42,13 @@ Both procedures use `data/gridunits.shp` and its shapefile sidecars. The
 `data_gridunits.R` script creates that shapefile from the assessment units and
 the configured grid sizes.
 
+### In-situ observations
+
+See [IN_SITU_ANALYSIS.md](./IN_SITU_ANALYSIS.md) for the station-data inputs,
+spatial assignment, quality and depth filters, indicator calculations,
+aggregation, confidence analysis, and assessment outputs produced by
+`data.R`.
+
 ### Pixel-first bottom oxygen aggregation
 
 See [Bottom oxygen: Copernicus model indicator
