@@ -60,6 +60,10 @@ Run `data_doxy_model_copernicus.R` from the repository root with NetCDF files
 in `data/o2_bottom/<year>` and `data/gridunits.shp` (including its companion
 files). Configure the years and months at the top of the script; the default
 season is July–October.
+For an alternative area-weighted 5th percentile across all daily pixel values
+in each assessment unit, use `data_doxy_model_copernicus_pixel_days.R` instead.
+It writes separate outputs and is not automatically used by the assessment.
+See the bottom-oxygen analysis guide for its weighting and coverage caveats.
 The configured indicator ID defaults to `402L`. The annual weighted indicator
 export is `data/Indicator_DOXY_MODEL_02_copernicus_<start>-<end>.csv`, with
 columns `UnitID`, `Period`, `ES`, `SD`, `N`, `NM`, and `GridArea`; it excludes

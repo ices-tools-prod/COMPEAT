@@ -77,7 +77,7 @@ if (assessmentPeriod == "COMP 5 (2021-2026)") {
             "https://icesoceanography.blob.core.windows.net/compeat/comp5/StationSamples2021-2026PMP_2026-11-26.csv.gz",
             "https://icesoceanography.blob.core.windows.net/compeat/comp5/StationSamples2021-2026SUR_2026-11-26.csv.gz",
             "https://icesoceanography.blob.core.windows.net/compeat/comp5/Indicator_CPHL_EO_02_2021-2026_2026-12-17.csv",
-            "https://icesoceanography.blob.core.windows.net/compeat/comp5/Indicator_DOXY_MODEL_02_2021-2026_2026-12-17.csv",
+            "https://icesoceanography.blob.core.windows.net/compeat/comp5/Indicator_DOXY_MODEL_02_2021-2026_2026-12-21.csv",
             "https://icesoceanography.blob.core.windows.net/compeat/comp5/Indicator_PHOS_MODEL_02_2021-2026_2026-12-18.csv")
   unitsFile <- file.path(inputPath, "AssessmentUnits.csv")
   configurationFile <- file.path(inputPath, "Configuration2021-2026_2026-12-18.xlsx")
@@ -86,7 +86,7 @@ if (assessmentPeriod == "COMP 5 (2021-2026)") {
   stationSamplesPMPFile <- file.path(inputPath, "StationSamples2021-2026PMP_2026-11-26.csv.gz")
   stationSamplesSURFile <- file.path(inputPath, "StationSamples2021-2026SUR_2026-11-26.csv.gz")
   indicator_CPHL_EO_02 <- file.path(inputPath, "Indicator_CPHL_EO_02_2021-2026_2026-12-17.csv")
-  indicator_DOXY_MODEL_02 <- file.path(inputPath, "Indicator_DOXY_MODEL_02_2021-2026_2026-12-17.csv")
+  indicator_DOXY_MODEL_02 <- file.path(inputPath, "Indicator_DOXY_MODEL_02_2021-2026_2026-12-21.csv")
   indicator_PHOS_MODEL_02 <- file.path(inputPath, "Indicator_PHOS_MODEL_02_2021-2026_2026-12-18.csv")
 } else if (assessmentPeriod == "COMP 5 (2015-2020)") {
   urls <- c("https://icesoceanography.blob.core.windows.net/compeat/AssessmentUnits.zip",
@@ -95,7 +95,7 @@ if (assessmentPeriod == "COMP 5 (2021-2026)") {
             "https://icesoceanography.blob.core.windows.net/compeat/comp5/StationSamples2015-2020CTD_2026-11-26.csv.gz",
             "https://icesoceanography.blob.core.windows.net/compeat/comp5/StationSamples2015-2020PMP_2026-11-26.csv.gz",
             "https://icesoceanography.blob.core.windows.net/compeat/comp5/Indicator_CPHL_EO_02_2015-2020_2026-12-17.csv",
-            "https://icesoceanography.blob.core.windows.net/compeat/comp5/Indicator_DOXY_MODEL_02_2015-2020_2026-12-17.csv",
+            "https://icesoceanography.blob.core.windows.net/compeat/comp5/Indicator_DOXY_MODEL_02_2015-2020_2026-12-21.csv",
             "https://icesoceanography.blob.core.windows.net/compeat/comp5/Indicator_PHOS_MODEL_02_2015-2020_2026-12-18.csv")
   unitsFile <- file.path(inputPath, "AssessmentUnits.csv")
   configurationFile <- file.path(inputPath, "Configuration2015-2020_2026-12-18.xlsx")
@@ -103,7 +103,7 @@ if (assessmentPeriod == "COMP 5 (2021-2026)") {
   stationSamplesCTDFile <- file.path(inputPath, "StationSamples2015-2020CTD_2026-11-26.csv.gz")
   stationSamplesPMPFile <- file.path(inputPath, "StationSamples2015-2020PMP_2026-11-26.csv.gz")
   indicator_CPHL_EO_02 <- file.path(inputPath, "Indicator_CPHL_EO_02_2015-2020_2026-12-17.csv")
-  indicator_DOXY_MODEL_02 <- file.path(inputPath, "Indicator_DOXY_MODEL_02_2015-2020_2026-12-17.csv")
+  indicator_DOXY_MODEL_02 <- file.path(inputPath, "Indicator_DOXY_MODEL_02_2015-2020_2026-12-21.csv")
   indicator_PHOS_MODEL_02 <- file.path(inputPath, "Indicator_PHOS_MODEL_02_2015-2020_2026-12-18.csv")
 } else if (assessmentPeriod == "COMP 5 (2006-2014)") {
   urls <- c("https://icesoceanography.blob.core.windows.net/compeat/AssessmentUnits.zip",

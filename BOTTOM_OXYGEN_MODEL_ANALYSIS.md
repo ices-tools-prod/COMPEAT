@@ -16,6 +16,10 @@ daily model fields to `months`. Its current defaults are 2015 through 2025
 and July through October. It requires `data/gridunits.shp` and all shapefile
 sidecars.
 
+For the alternative assessment-unit pixel-day percentile, see
+[Pixel-day percentile alternative](#pixel-day-percentile-alternative) below.
+It is a separate script and does not replace the pixel-first results.
+
 ## Input and unit conversion
 
 For each year, the script reads every `.nc` file in
@@ -192,3 +196,77 @@ units, daily output, cache invalidation, duplicate dates, inconsistent raster
 grids, missing coverage, regular geographic rasters, and curvilinear
 georeferencing.
 
+## Pixel-day percentile alternative
+
+[`data_doxy_model_copernicus_pixel_days.R`](./data_doxy_model_copernicus_pixel_days.R)
+calculates the annual 5th percentile directly across all valid pixel-day
+values in each assessment unit. It uses the same input directories, grid-unit
+shapefile, defaults for years (2015-2025), months (July-October), and conversion
+factor (`0.032`) as the pixel-first script. Configure these settings at the top
+of the new script, then run from the repository root:
+
+```r
+source("data_doxy_model_copernicus_pixel_days.R")
+```
+
+The script unions the configured grid-unit polygons for each assessment unit
+and extracts daily raster values directly against that unit. Each valid
+pixel-day has weight equal to the area of its pixel's intersection with the
+unit. The output `ES` is the **weighted empirical 5th percentile**: sort the
+values in ascending order and select the first value whose cumulative weight
+is at least 5% of the total weight. There is no interpolation; this differs
+from R's type-7 percentile used by the pixel-first procedure, even for equal
+pixel weights. The calculation is not an average of grid-unit percentiles.
+
+Each available day contributes separately. Consequently, pixels with more
+valid days contribute more area-days, and days with more valid coverage carry
+more total weight. Missing values are excluded; the script does not impose a
+minimum daily or monthly coverage. If missingness varies over space or time,
+the result describes the represented area-days, not necessarily the complete
+unit and season. A brief event affecting a small area can still occupy less
+than 5% of the represented area-days.
+
+For curvilinear inputs, daily layers are rectified to a common geographic grid
+using nearest-neighbour sampling before extraction. Areas and coverage counts
+refer to the rectified cells, which may not map one-to-one to native pixels.
+Unlike the pixel-first workflow, this requires rectifying the daily stack and
+can require substantial temporary disk space and memory; each unit's pixel-day
+values must be available to calculate its exact percentile.
+
+The script writes separate outputs and does not create or use a cache:
+
+| File in `data/` | Contents |
+| --- | --- |
+| `o2_bottom_annual_pixel_days.csv` | All configured units and years, including units without valid data |
+| `Indicator_DOXY_MODEL_02_copernicus_pixel_days_<start>-<end>.csv` | Covered units and years; columns `UnitID`, `Period`, `ES`, `SD`, `N`, `NM`, `GridArea` |
+
+The detailed annual file also includes `IndicatorId`, `UnitId`, and `Year`.
+For both files:
+
+- `ES` is the weighted empirical percentile in mg/l.
+- `SD` is the area-weighted **population** standard deviation of all valid
+  pixel-day concentrations around their weighted mean, in mg/l. It is not the
+  uncertainty or standard deviation of the percentile.
+- `N` is the sum of pixel coverage fractions across valid pixel-days. It is
+  not an independent sample size; it is not the area weight used for `ES`.
+- `NM` counts distinct months with at least one valid contributing pixel-day.
+- `GridArea` sums the full shapefile areas of grid units with at least one
+  valid pixel-day. It is represented grid area, not the valid pixel area.
+
+Units with no valid coverage have missing `ES` and `SD`, and zero `N`, `NM`,
+and `GridArea` in the detailed output; they are excluded from the indicator
+export. A year with no valid coverage in any unit stops with an error.
+
+The new output is not automatically selected by `data.R` or the application.
+Although it has the same indicator-export columns, its estimate, `SD`, and `N`
+have different interpretations from the pixel-first output and from in-situ
+observations. Review the indicator's thresholds and confidence calculations
+before using it in an assessment; pixel-day counts are not independent
+observations.
+
+Run the focused synthetic and curvilinear regression tests with:
+
+```powershell
+Rscript tests\test-o2-pixel-days.R
+Rscript tests\test-o2-pixel-first.R
+```
