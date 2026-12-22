@@ -9,7 +9,7 @@ local({
   dir.create(path)
   on.exit(unlink(path, recursive = TRUE))
   environment <- new.env(parent = globalenv())
-  expressions <- parse("data_doxy_model_copernicus_pixel_days.R")
+  expressions <- parse("data_doxy_model_copernicus.R")
   settings <- list(data_path = path, year_start = 2000, year_end = 2000,
                    months = 7:8, oxygen_conversion_factor = 1)
   run <- function() {
@@ -59,8 +59,8 @@ local({
   old_output <- file.path(path, "o2_bottom_annual_weighted.csv")
   writeLines("previous indicator", old_output)
   run()
-  annual <- fread(file.path(path, "o2_bottom_annual_pixel_days.csv"))
-  indicator <- fread(file.path(path, "Indicator_DOXY_MODEL_02_copernicus_pixel_days_2000-2000.csv"))
+  annual <- fread(file.path(path, "o2_bottom_annual.csv"))
+  indicator <- fread(file.path(path, "Indicator_DOXY_MODEL_02_copernicus_2000-2000.csv"))
   equal(annual[UnitId == 7, ES], 3)
   equal(annual[UnitId == 7, N], 49)
   equal(annual[UnitId == 7, GridArea], 2500000)
@@ -101,7 +101,7 @@ local({
   settings$months <- 8L
   settings$oxygen_conversion_factor <- 0.032
   run()
-  august <- fread(file.path(path, "o2_bottom_annual_pixel_days.csv"))
+  august <- fread(file.path(path, "o2_bottom_annual.csv"))
   equal(august[UnitId == 7, ES], 0.32)
   equal(august[UnitId == 7, N], 25)
   stopifnot(august[UnitId == 7, NM] == 1L)

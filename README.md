@@ -49,74 +49,50 @@ spatial assignment, quality and depth filters, indicator calculations,
 aggregation, confidence analysis, and assessment outputs produced by
 `data.R`.
 
-### Pixel-first bottom oxygen aggregation
+### Annual bottom oxygen pixel-day aggregation
 
 See [Bottom oxygen: Copernicus model indicator
-analysis](./BOTTOM_OXYGEN_MODEL_ANALYSIS.md) for the detailed workflow,
-aggregation formulas, geolocation handling, cache behavior, and output
-definitions.
+analysis](./BOTTOM_OXYGEN_MODEL_ANALYSIS.md) for the workflow, aggregation
+formulas, geolocation handling, and output definitions.
 
 Run `data_doxy_model_copernicus.R` from the repository root with NetCDF files
 in `data/o2_bottom/<year>` and `data/gridunits.shp` (including its companion
 files). Configure the years and months at the top of the script; the default
-season is July–October.
-For an alternative area-weighted 5th percentile across all daily pixel values
-in each assessment unit, use `data_doxy_model_copernicus_pixel_days.R` instead.
-It writes separate outputs and is not automatically used by the assessment.
-See the bottom-oxygen analysis guide for its weighting and coverage caveats.
-The configured indicator ID defaults to `402L`. The annual weighted indicator
+season is July–October. It calculates the annual area-weighted 5th percentile
+across valid daily pixel values in each assessment unit. The configured
+indicator ID defaults to `402L`. The annual indicator
 export is `data/Indicator_DOXY_MODEL_02_copernicus_<start>-<end>.csv`, with
 columns `UnitID`, `Period`, `ES`, `SD`, `N`, `NM`, and `GridArea`; it excludes
 units without valid coverage.
 
-For annual and monthly outputs, the script first calculates the 5th percentile
-of valid daily values at each native raster pixel (R type 7 interpolation),
-then averages those pixel percentiles within each grid-unit intersection using
-pixel-intersection area weights. Finally it combines grid-unit estimates by
-assessment unit. Weighted outputs use the shapefile's `GridArea` as weights;
-unweighted outputs give each contributing grid unit equal weight. Annual
-estimates are calculated directly from the selected daily pixels, not from
-monthly percentiles. Monthly outputs use only the days within each month.
-For curvilinear NetCDF inputs, temporal summaries and coverage counts are still
-calculated at native pixels first. Their GDAL geolocation arrays are then
-restored and the summaries are rectified to a common geographic grid using
-nearest-neighbour sampling before polygon extraction.
+Each valid pixel-day is weighted by the area of its pixel's intersection with
+the assessment unit. `ES` is the weighted empirical 5th percentile, with no
+interpolation. `SD` is the area-weighted population standard deviation of
+valid pixel-day concentrations; it is not the standard deviation of the
+percentile. `N` is the sum of pixel coverage fractions across valid
+pixel-days, and `NM` counts distinct months with valid data. For curvilinear
+inputs, daily layers are rectified to a common geographic grid before
+extraction.
 
-The `o2_bottom_annual_weighted.csv`, `o2_bottom_annual_unweighted.csv` and
-corresponding monthly files contain:
+The detailed `data/o2_bottom_annual.csv` output includes all configured units,
+including those without valid coverage. Units without coverage have missing
+`ES` and `SD`, and zero `N`, `NM`, and `GridArea`. The indicator export
+contains covered units only. Oxygen `N` values are pixel-day coverage counts,
+not independent observations; review their interpretation in downstream
+confidence calculations.
 
-- `ES`: the aggregated oxygen concentration in mg/l.
-- `SD`: population spatial spread of temporal pixel summaries, combining
-  within-grid and between-grid variance with the same grid weights as `ES`.
-  This does not include daily variability within a pixel.
-- `N`: valid pixel-day contributions, fractionally allocated at polygon
-  boundaries. Both weighting variants retain this count; it is neither the
-  number of grids nor an independent/effective sample size. Existing
-  confidence calculations using `N` should be interpreted accordingly.
-  For curvilinear inputs these counts are sampled onto the common rectified
-  grid together with the pixel summaries.
-- `NM`: distinct selected months with valid contributing data anywhere in
-  the unit, not months covered by every grid.
-- `GridArea`: the sum of shapefile areas, in square metres, for distinct
-  contributing grid units. Each grid is counted once per period even if
-  only part of it has valid pixels; this is represented grid area, not
-  valid-pixel area. Units without coverage have missing `ES`/`SD` and zero
-  `N`, `NM`, and `GridArea`.
+The detailed annual output contains:
 
-The daily `o2_bottom_<year>_processed.csv` and combined
-`o2_bottom_processed.csv` retain their existing columns, with the same spatial
-hierarchy applied per day. Old processed CSVs are not reused as inputs.
-Separate `o2_bottom_<year>_pixel_first_v4.rds` caches retain the grid summaries
-and outputs; changes to the indicator ID, selected months, conversion factor, source file
-paths/sizes/modification times, or grid shapefile contents invalidate them.
-Source files must remain available when reusing caches.
-Earlier caches are ignored because version 3 used monthly pixel means,
-version 2 used annual pixel means, and version 1 did not handle curvilinear
-geolocation arrays. Processing stops with an explicit error if no valid pixels
-intersect any grid unit, rather than saving an empty result.
+- `ES`: weighted empirical 5th percentile in mg/l.
+- `SD`: population standard deviation of pixel-day concentrations around
+  their area-weighted mean.
+- `N`: sum of pixel coverage fractions across valid pixel-days.
+- `NM`: distinct months with at least one valid contributing pixel-day.
+- `GridArea`: full shapefile areas of grid units with valid pixel-days; it
+  represents configured grid area, not valid pixel area.
 
-Run the synthetic-raster regression tests with
-`Rscript tests\test-o2-pixel-first.R`.
+Run the focused synthetic-raster and curvilinear regression test with
+`Rscript tests\test-o2-pixel-days.R`.
 
 ### Winter phosphate from Copernicus
 
